@@ -1,0 +1,27 @@
+# Ficha de la capa. Copiar esta carpeta a capas/NN_nombre/ y llenar cada campo.
+id: "NN_nombre"                 # igual al nombre de la carpeta
+titulo: "Título corto de la capa"
+descripcion: >
+  Qué contiene la capa y para qué sirve, en dos o tres líneas.
+version: "0.1"
+estado: "borrador"              # borrador | validada
+tipo: "oficial"                 # oficial | abierta | propia
+frecuencia: "anual"             # p. ej.: mensual, anual, por elección, por censo
+depende_de: []                  # capas de número menor que usa, p. ej. ["00_geografia"]
+llaves: ["DIST_POL_COD"]        # llaves de esquema/llaves.md que trae la salida
+fuente:
+  nombre: "Institución o fuente"
+  url: "https://..."
+  fecha_corte: "AAAA-MM-DD"
+  archivo: "fuente/archivo_original.ext"   # o instrucciones de descarga en fuente/LEEME.md
+licencia:
+  fuente: "Condiciones de uso de la fuente"
+  salida: "CC BY 4.0"           # ODbL si la salida contiene datos de OpenStreetMap
+  atribucion: "Fuente: ..."
+salidas:
+  - archivo: "salida/tabla.csv"
+    descripcion: "Una fila por ..."
+    filas_esperadas: null       # número fijo si se conoce (p. ej. 492 distritos)
+responsable: "@usuario-github"
+notas: >
+  Decisiones, advertencias o limitaciones conocidas.

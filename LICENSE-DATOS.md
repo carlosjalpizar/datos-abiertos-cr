@@ -1,0 +1,36 @@
+# Licencias y atribución de los datos
+
+## Datos elaborados en este proyecto
+
+Las tablas, clasificaciones, ubicaciones corregidas, estimaciones y cruces que produce este proyecto se publican bajo la licencia **Creative Commons Atribución 4.0 Internacional (CC BY 4.0)**: https://creativecommons.org/licenses/by/4.0/deed.es
+
+Al reutilizarlos, cite: *Datos abiertos del Registro de Establecimientos Farmacéuticos de Costa Rica*, con el enlace a este repositorio y la fecha de corte de los datos.
+
+Los datos elaborados por este proyecto son **estimaciones o clasificaciones propias, no datos oficiales**. Cuando se derivan de una fuente, esa fuente se cita también.
+
+## Fuentes
+
+Cada capa indica en su `capa.yaml` la fuente exacta, la fecha de corte y la atribución. Esta tabla resume las fuentes previstas. Las condiciones de uso son las que publica cada institución; si alguna cambia, prevalece la de la institución.
+
+| Fuente | Qué se usa | Atribución |
+|---|---|---|
+| Tribunal Supremo de Elecciones (TSE) | División territorial electoral, distritos electorales, centros de votación, poblados (Decreto 9-2025) y totales de electores por distrito | Fuente: Tribunal Supremo de Elecciones de Costa Rica |
+| Sistema Nacional de Información Territorial (SNIT) | Capas geográficas del TSE publicadas en el SNIT | Fuente: TSE, vía SNIT |
+| Instituto Nacional de Estadística y Censos (INEC) | Censo Nacional de Población y Vivienda 2022 | Fuente: INEC, Censo 2022 |
+| Caja Costarricense de Seguro Social (CCSS) | Sedes físicas de salud y EBAIS | Fuente: CCSS |
+| Colegio de Farmacéuticos de Costa Rica | Padrón de establecimientos farmacéuticos | Fuente: Colegio de Farmacéuticos de Costa Rica |
+| OpenStreetMap | Iglesias, escuelas y otros puntos de referencia | © colaboradores de OpenStreetMap, datos disponibles bajo la Open Database License (ODbL) |
+
+### OpenStreetMap
+
+Los datos de OpenStreetMap se distribuyen bajo la **Open Database License (ODbL) 1.0**: https://opendatacommons.org/licenses/odbl/
+
+- Toda salida que contenga datos de OpenStreetMap lleva la atribución "© colaboradores de OpenStreetMap" con enlace a https://www.openstreetmap.org/copyright.
+- Las bases de datos derivadas de OpenStreetMap que se publiquen en este repositorio se comparten también bajo ODbL, como exige esa licencia. Esas salidas se marcan en su `capa.yaml`.
+- El tablero muestra la atribución en el mapa.
+
+## Datos que no se publican
+
+- Registros individuales del padrón electoral: solo se publican totales por distrito.
+- Números de cédula de personas físicas (Ley 8968 de Protección de la Persona frente al Tratamiento de sus Datos Personales).
+- Datos comerciales con licencia de terceros o internos de empresas.

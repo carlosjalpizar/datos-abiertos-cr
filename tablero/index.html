@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datos abiertos del Registro de Establecimientos Farmacéuticos de Costa Rica</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+  :root { --fondo:#f7f7f5; --texto:#1f2328; --suave:#5b636d; --borde:#d8dbdf; --acento:#0b6e4f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color:var(--texto); background:var(--fondo); }
+  header { padding:16px 20px 12px; border-bottom:1px solid var(--borde); background:#fff; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .desc { color:var(--suave); margin:0; font-size:14px; }
+  .aviso { margin:10px 0 0; font-size:13px; background:#fff8e1; border:1px solid #f0d98a; border-radius:6px; padding:8px 10px; }
+  main { display:grid; grid-template-columns: 300px 1fr; height: calc(100vh - 120px); min-height:420px; }
+  aside { padding:16px 20px; overflow:auto; border-right:1px solid var(--borde); background:#fff; }
+  aside h2 { font-size:15px; margin:0 0 8px; }
+  .capa { padding:8px 0; border-bottom:1px solid var(--borde); font-size:14px; }
+  .capa small { display:block; color:var(--suave); }
+  .vacio { color:var(--suave); font-size:14px; }
+  #mapa { width:100%; height:100%; }
+  footer { font-size:12px; color:var(--suave); padding:10px 0 0; }
+  a { color:var(--acento); }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; grid-template-rows: auto 60vh; height:auto; } aside { border-right:0; border-bottom:1px solid var(--borde); } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titulo">Datos abiertos del Registro de Establecimientos Farmacéuticos de Costa Rica</h1>
+  <p class="desc" id="descripcion"></p>
+  <p class="aviso" id="aviso">Información no oficial, elaborada a partir de fuentes públicas. No es el registro oficial del Colegio de Farmacéuticos de Costa Rica.</p>
+</header>
+<main>
+  <aside>
+    <h2>Capas publicadas</h2>
+    <div id="capas"><p class="vacio">Cargando…</p></div>
+    <footer>
+      Código: Apache-2.0 · Datos propios: CC BY 4.0 · Fuentes y atribuciones en
+      <a href="https://github.com/carlosjalpizar/registro-establecimientos-farmaceuticos-cr/blob/main/LICENSE-DATOS.md">LICENSE-DATOS.md</a>.
+      <br><a href="https://github.com/carlosjalpizar/registro-establecimientos-farmaceuticos-cr">Repositorio del proyecto</a>
+    </footer>
+  </aside>
+  <div id="mapa" role="region" aria-label="Mapa de Costa Rica"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+(async function () {
+  const mapa = new maplibregl.Map({
+    container: "mapa",
+    style: {
+      version: 8,
+      sources: {
+        osm: {
+          type: "raster",
+          tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+          tileSize: 256,
+          attribution: '© <a href="https://www.openstreetmap.org/copyright">colaboradores de OpenStreetMap</a>'
+        }
+      },
+      layers: [{ id: "osm", type: "raster", source: "osm" }]
+    },
+    center: [-84.15, 9.75],
+    zoom: 6.6
+  });
+  mapa.addControl(new maplibregl.NavigationControl(), "top-right");
+
+  let config = { capas: [] };
+  try {
+    const r = await fetch("config.json", { cache: "no-store" });
+    if (r.ok) config = await r.json();
+  } catch (e) { /* sin config: se muestra el mapa base */ }
+
+  if (config.descripcion) document.getElementById("descripcion").textContent = config.descripcion;
+  if (config.aviso) document.getElementById("aviso").textContent = config.aviso;
+
+  const lista = document.getElementById("capas");
+  lista.innerHTML = "";
+  if (!config.capas || config.capas.length === 0) {
+    lista.innerHTML = '<p class="vacio">Todavía no hay capas publicadas. Se agregan a medida que se validan.</p>';
+    return;
+  }
+  const colores = ["#0b6e4f", "#1f6feb", "#bf3989", "#d4a72c", "#8250df", "#cf222e"];
+  mapa.on("load", async () => {
+    let i = 0;
+    for (const capa of config.capas) {
+      const div = document.createElement("div");
+      div.className = "capa";
+      div.innerHTML = `<strong></strong><small></small>`;
+      div.querySelector("strong").textContent = capa.titulo || capa.id;
+      div.querySelector("small").textContent =
+        [capa.fecha_corte ? `Corte: ${capa.fecha_corte}` : "", capa.atribucion || ""].filter(Boolean).join(" · ");
+      lista.appendChild(div);
+      for (const a of capa.archivos || []) {
+        if (!/\.geojson$/i.test(a.archivo)) continue;
+        const id = `${capa.id}-${i++}`;
+        const color = colores[i % colores.length];
+        mapa.addSource(id, { type: "geojson", data: a.archivo });
+        mapa.addLayer({ id: id + "-relleno", type: "fill", source: id, filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": color, "fill-opacity": 0.12 } });
+        mapa.addLayer({ id: id + "-borde", type: "line", source: id, filter: ["in", ["geometry-type"], ["literal", ["Polygon", "LineString"]]], paint: { "line-color": color, "line-width": 0.8 } });
+        mapa.addLayer({ id: id + "-puntos", type: "circle", source: id, filter: ["==", ["geometry-type"], "Point"], paint: { "circle-color": color, "circle-radius": 3, "circle-stroke-color": "#fff", "circle-stroke-width": 0.8 } });
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>
