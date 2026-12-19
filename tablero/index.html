@@ -64,6 +64,8 @@
     zoom: 6.6
   });
   mapa.addControl(new maplibregl.NavigationControl(), "top-right");
+  let mapaListo = false;
+  mapa.once("load", () => { mapaListo = true; });
 
   let config = { capas: [] };
   try {
@@ -81,7 +83,8 @@
     return;
   }
   // Cada archivo GeoJSON de una capa se dibuja según su ficha (capa.yaml → salidas[].mapa):
-  //   estilo: "relleno" (polígonos con relleno suave y borde), "borde" (solo línea) o "puntos".
+  //   estilo: "relleno" (polígonos con relleno suave y borde), "borde" (solo línea) o "puntos";
+  //   minzoom: nivel de acercamiento desde el que se dibuja (para capas de muchos puntos).
   const poligonos = ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]];
   const archivos = [];
   for (const capa of config.capas) {
@@ -98,7 +101,41 @@
   }
   archivos.sort((x, y) => (x.mapa.orden || 0) - (y.mapa.orden || 0));
 
-  mapa.on("load", () => {
+  // Tablas que agregan datos a la ficha de cada elemento del mapa (capa.yaml → salidas[].ficha):
+  //   { llave: "DIST_POL_COD", campos: { COLUMNA: "Etiqueta", ... } }
+  function leerCSV(texto) {
+    const filas = []; let fila = [], campo = "", comillas = false;
+    for (let i = 0; i < texto.length; i++) {
+      const c = texto[i];
+      if (comillas) {
+        if (c === '"' && texto[i + 1] === '"') { campo += '"'; i++; }
+        else if (c === '"') comillas = false;
+        else campo += c;
+      } else if (c === '"') comillas = true;
+      else if (c === ",") { fila.push(campo); campo = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && texto[i + 1] === "\n") i++;
+        fila.push(campo); filas.push(fila); fila = []; campo = "";
+      } else campo += c;
+    }
+    if (campo || fila.length) { fila.push(campo); filas.push(fila); }
+    const [enc, ...datos] = filas.filter((f) => f.length > 1 || f[0]);
+    return datos.map((f) => Object.fromEntries(enc.map((h, i) => [h, f[i]])));
+  }
+  const fichas = [];
+  for (const capa of config.capas) {
+    for (const a of capa.archivos || []) {
+      if (!a.ficha || !/\.csv$/i.test(a.archivo)) continue;
+      try {
+        const filas = leerCSV(await (await fetch(a.archivo)).text());
+        const indice = new Map(filas.map((f) => [f[a.ficha.llave], f]));
+        fichas.push({ llave: a.ficha.llave, campos: a.ficha.campos, indice });
+      } catch (e) { /* si una tabla no carga, la ficha muestra lo demás */ }
+    }
+  }
+  const numero = (v) => (/^-?\d+(\.\d+)?$/.test(v) ? Number(v).toLocaleString("es-CR") : v);
+
+  const iniciar = () => {
     const clicables = [];
     archivos.forEach((a, i) => {
       const id = `${a.capa.id}-${i}`;
@@ -115,24 +152,34 @@
           paint: { "line-color": color, "line-width": m.grosor || 0.8, "line-opacity": 0.8 } });
       }
       if (m.estilo === "puntos") {
-        mapa.addLayer({ id: id + "-puntos", type: "circle", source: id,
+        mapa.addLayer({ id: id + "-puntos", type: "circle", source: id, minzoom: m.minzoom || 0,
           paint: { "circle-color": color, "circle-radius": 3, "circle-stroke-color": "#fff", "circle-stroke-width": 0.8 } });
         clicables.push(id + "-puntos");
       }
     });
     // Al tocar un distrito (u otro elemento) se muestran sus nombres y código.
-    const campos = ["DISTRITO_NOMBRE", "CANTON_NOMBRE", "PROVINCIA_NOMBRE", "NOMBRE"];
+    const campos = ["NOMBRE", "TIPO_CENTRO", "CODELEC_NOMBRE", "DISTRITO_NOMBRE", "CANTON_NOMBRE", "PROVINCIA_NOMBRE"];
     mapa.on("click", (e) => {
       const f = mapa.queryRenderedFeatures(e.point, { layers: clicables })[0];
       if (!f) return;
-      const html = campos.filter((c) => f.properties[c]).map((c) => `<div>${String(f.properties[c]).replace(/</g, "&lt;")}</div>`).join("");
+      const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      let html = campos.filter((c) => f.properties[c]).map((c) => `<div>${esc(f.properties[c])}</div>`).join("");
+      for (const t of fichas) {
+        const fila = t.indice.get(f.properties[t.llave]);
+        if (!fila) continue;
+        for (const [col, etiqueta] of Object.entries(t.campos)) {
+          if (fila[col] !== undefined && fila[col] !== "") html += `<div><small>${esc(etiqueta)}:</small> <strong>${esc(numero(fila[col]))}</strong></div>`;
+        }
+      }
       new maplibregl.Popup({ closeButton: true }).setLngLat(e.lngLat).setHTML(html).addTo(mapa);
     });
     for (const l of clicables) {
       mapa.on("mouseenter", l, () => (mapa.getCanvas().style.cursor = "pointer"));
       mapa.on("mouseleave", l, () => (mapa.getCanvas().style.cursor = ""));
     }
-  });
+  };
+  // Las tablas de fichas se cargan antes; el mapa puede haber terminado de cargar en ese tiempo.
+  if (mapaListo) iniciar(); else mapa.once("load", iniciar);
 })();
 </script>
 </body>

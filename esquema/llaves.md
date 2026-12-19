@@ -16,3 +16,14 @@ Las capas se unen entre sí solo por estas llaves. Todas se guardan como **texto
 - **Nombres:** para los distritos electorales manda el nombre de `distelec` del TSE; para la división administrativa, el de la DTA del TSE/SNIT. Si el Decreto 9-2025 usa otro nombre, se guarda en un campo aparte.
 - **Campos "código - nombre":** cada nivel lleva también una etiqueta con el código completo y el nombre, por ejemplo `PROVINCIA_NOMBRE` = `1 - SAN JOSE`, `CANTON_NOMBRE` = `101 - SAN JOSE`, `DISTRITO_NOMBRE` = `10101 - EL CARMEN`.
 - **Coordenadas:** WGS84 (EPSG:4326), columnas `LAT` y `LON` en grados decimales.
+
+## De 2130 distritos electorales a 492 distritos administrativos
+
+El archivo `distelec.txt` del TSE lista los distritos **electorales** (2130 en el país, más 49 consulados). Su código `CODELEC` tiene 6 dígitos: provincia (1), cantón (2) y número de distrito electoral (3). Ese número **no es** el del distrito administrativo, y distelec no dice a qué distrito administrativo pertenece cada uno.
+
+Esa relación la publica el TSE en sus capas del SNIT: cada distrito electoral trae `ID_DTA` (el `DIST_POL_COD` de 5 dígitos) e `ID_DTE` (8 dígitos). Se cumple siempre que:
+
+- `DIST_POL_COD = ID_DTE[0:5]`
+- `CODELEC = ID_DTE[0:3] + ID_DTE[5:8]`
+
+Al agrupar los 2130 distritos electorales por `DIST_POL_COD` quedan los **492 distritos administrativos** que usan el INEC y la División Territorial Administrativa. Un distrito administrativo puede tener desde 1 hasta 28 distritos electorales. La capa `10_tse` comprueba esta relación en cada actualización.

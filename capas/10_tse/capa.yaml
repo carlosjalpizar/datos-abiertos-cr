@@ -1,0 +1,66 @@
+id: "10_tse"
+titulo: "Distritos electorales, centros de votación y electores (TSE)"
+descripcion: >
+  Los distritos electorales del TSE con su distrito administrativo, los centros de
+  votación y la cantidad de electores (población adulta inscrita) por distrito
+  electoral y por distrito administrativo. Del padrón solo se publican totales.
+version: "1.0"
+estado: "validada"
+tipo: "oficial"
+frecuencia: "electores: cada mes (padrón); distritos y centros: por proceso electoral"
+depende_de: ["00_geografia"]
+llaves: ["CODELEC", "DIST_POL_COD"]
+fuente:
+  nombre: "Tribunal Supremo de Elecciones: padrón nacional electoral (distelec.txt y PADRON_COMPLETO.txt) y capas Distritos_Electorales y Centros_Votacion (comicios 2026) en el SNIT"
+  url: "https://www.tse.go.cr (descarga del padrón) y https://www.snitcr.go.cr (servicio WFS del TSE)"
+  fecha_corte: "2026-11-11"
+  archivo: "fuente/distelec.txt"
+  archivos:
+    - archivo: "fuente/distelec.txt"
+      sha256: "e66dcaee9cfb8c6deff8c9e43e0d1c2b8563d7f1cec6783641d9038b68762d4d"
+      nota: "Archivo del TSE fechado 07/07/2026, incluido en la descarga del padrón publicada como 'actualizado al 30 de noviembre de 2026' (descargada el 19/12/2026). Codificación latin-1."
+    - archivo: "fuente/Leame.txt"
+      sha256: "55147d459f747969e71f7d192d38b81de92670dfd6d21761aa931a16e90bf007"
+      nota: "Descripción oficial de los campos del padrón y de distelec."
+    - archivo: "fuente/electores_por_codelec.csv"
+      sha256: "e38da0f0f06b20d720abbcc6d52273eda0029c05ea7caa586375608bfd11ec95"
+      nota: >
+        Conteo de electores por CODELEC hecho con contar_padron.py sobre PADRON_COMPLETO.txt
+        (archivo del TSE fechado 11/11/2026, 451 757 640 bytes,
+        sha256 0ffae3fda2aaeb2e977914a3b7cb3caafd2cf29a1925f56330a7e790a465ef46).
+        Total: 3 764 647 electores en 2183 códigos. El padrón no se publica.
+      padron_sha256: "0ffae3fda2aaeb2e977914a3b7cb3caafd2cf29a1925f56330a7e790a465ef46"
+      padron_total: 3764647
+    - archivo: "fuente/TSE_Distritos_Electorales.geojson.gz"
+      sha256: "0a748e17bbe846a284a652338427c35407065dd4bae637b9bfff644e46c33794"
+      nota: "GeoJSON descargado del SNIT el 28/11/2026, guardado intacto en .gz; la huella es la del archivo sin comprimir."
+    - archivo: "fuente/TSE_Centros_Votacion.geojson.gz"
+      sha256: "780ea8c025af89c29bd1549ba76e0834e8a8c3aed3488087ca879bdc942f6229"
+      nota: "GeoJSON descargado del SNIT el 28/11/2026, guardado intacto en .gz; la huella es la del archivo sin comprimir."
+licencia:
+  fuente: "Datos públicos del TSE; se cita la fuente"
+  salida: "CC BY 4.0 (elaboración); datos del TSE"
+  atribucion: "Fuente: Tribunal Supremo de Elecciones (padrón electoral y capas del SNIT)"
+salidas:
+  - archivo: "salida/distritos_electorales.csv"
+    descripcion: "Una fila por distrito electoral (2179 de distelec + 5 pendientes): nombre, estado, tipo, distrito administrativo, cabecera, juntas, electores y coordenadas de la cabecera"
+    filas_esperadas: 2184
+  - archivo: "salida/electores_por_distrito.csv"
+    descripcion: "Electores y cantidad de distritos electorales por distrito administrativo (492)"
+    filas_esperadas: 492
+    ficha: {llave: "DIST_POL_COD", campos: {ELECTORES: "Electores (padrón TSE)", N_DISTRITOS_ELECTORALES: "Distritos electorales"}}
+  - archivo: "salida/centros_votacion.csv"
+    descripcion: "Una fila por centro de votación del TSE (comicios 2026)"
+    filas_esperadas: 2142
+  - archivo: "salida/centros_votacion_mapa.geojson"
+    descripcion: "Centros de votación como puntos, para el mapa"
+    mapa: {estilo: "puntos", color: "#6f42c1", orden: 10, minzoom: 9}
+responsable: "@carlosjalpizar"
+notas: >
+  Relación de códigos: CODELEC = ID_DTE[0:3] + ID_DTE[5:8] y DIST_POL_COD = ID_DTA.
+  Los 49 consulados no tienen distrito administrativo. Hay 5 códigos con electores en el
+  padrón que no figuran en distelec ni en el SNIT (ESTADO = PENDIENTE: 103042, 210107,
+  603056, 603057 y 607040; 419 electores); no se asignan a ningún distrito hasta que el TSE
+  lo aclare. El distrito electoral 101034 (La Peregrina) figura en distelec sin electores.
+  TIPO_DISTRITO se deduce del nombre (CAI./UAI./CAE. = centro penal, HLE. = hogar de larga
+  estancia, C.S.M = salud mental); es una clasificación de este proyecto.

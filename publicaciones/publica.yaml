@@ -9,3 +9,4 @@ aviso: >
   del Colegio de Farmacéuticos de Costa Rica ni sustituye sus funciones.
 capas:      # se agregan a medida que se validan
   - 00_geografia
+  - 10_tse
