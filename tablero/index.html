@@ -80,26 +80,57 @@
     lista.innerHTML = '<p class="vacio">Todavía no hay capas publicadas. Se agregan a medida que se validan.</p>';
     return;
   }
-  const colores = ["#0b6e4f", "#1f6feb", "#bf3989", "#d4a72c", "#8250df", "#cf222e"];
-  mapa.on("load", async () => {
-    let i = 0;
-    for (const capa of config.capas) {
-      const div = document.createElement("div");
-      div.className = "capa";
-      div.innerHTML = `<strong></strong><small></small>`;
-      div.querySelector("strong").textContent = capa.titulo || capa.id;
-      div.querySelector("small").textContent =
-        [capa.fecha_corte ? `Corte: ${capa.fecha_corte}` : "", capa.atribucion || ""].filter(Boolean).join(" · ");
-      lista.appendChild(div);
-      for (const a of capa.archivos || []) {
-        if (!/\.geojson$/i.test(a.archivo)) continue;
-        const id = `${capa.id}-${i++}`;
-        const color = colores[i % colores.length];
-        mapa.addSource(id, { type: "geojson", data: a.archivo });
-        mapa.addLayer({ id: id + "-relleno", type: "fill", source: id, filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": color, "fill-opacity": 0.12 } });
-        mapa.addLayer({ id: id + "-borde", type: "line", source: id, filter: ["in", ["geometry-type"], ["literal", ["Polygon", "LineString"]]], paint: { "line-color": color, "line-width": 0.8 } });
-        mapa.addLayer({ id: id + "-puntos", type: "circle", source: id, filter: ["==", ["geometry-type"], "Point"], paint: { "circle-color": color, "circle-radius": 3, "circle-stroke-color": "#fff", "circle-stroke-width": 0.8 } });
+  // Cada archivo GeoJSON de una capa se dibuja según su ficha (capa.yaml → salidas[].mapa):
+  //   estilo: "relleno" (polígonos con relleno suave y borde), "borde" (solo línea) o "puntos".
+  const poligonos = ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]];
+  const archivos = [];
+  for (const capa of config.capas) {
+    const div = document.createElement("div");
+    div.className = "capa";
+    div.innerHTML = `<strong></strong><small></small>`;
+    div.querySelector("strong").textContent = capa.titulo || capa.id;
+    div.querySelector("small").textContent =
+      [capa.fecha_corte ? `Corte: ${capa.fecha_corte}` : "", capa.atribucion || ""].filter(Boolean).join(" · ");
+    lista.appendChild(div);
+    for (const a of capa.archivos || []) {
+      if (/\.geojson$/i.test(a.archivo) && a.mapa) archivos.push({ capa, ...a });
+    }
+  }
+  archivos.sort((x, y) => (x.mapa.orden || 0) - (y.mapa.orden || 0));
+
+  mapa.on("load", () => {
+    const clicables = [];
+    archivos.forEach((a, i) => {
+      const id = `${a.capa.id}-${i}`;
+      const m = a.mapa;
+      const color = m.color || "#0b6e4f";
+      mapa.addSource(id, { type: "geojson", data: a.archivo });
+      if (m.estilo === "relleno") {
+        mapa.addLayer({ id: id + "-relleno", type: "fill", source: id, filter: poligonos,
+          paint: { "fill-color": color, "fill-opacity": ["case", ["boolean", ["feature-state", "sel"], false], 0.35, 0.06] } });
+        clicables.push(id + "-relleno");
       }
+      if (m.estilo === "relleno" || m.estilo === "borde") {
+        mapa.addLayer({ id: id + "-borde", type: "line", source: id, filter: poligonos,
+          paint: { "line-color": color, "line-width": m.grosor || 0.8, "line-opacity": 0.8 } });
+      }
+      if (m.estilo === "puntos") {
+        mapa.addLayer({ id: id + "-puntos", type: "circle", source: id,
+          paint: { "circle-color": color, "circle-radius": 3, "circle-stroke-color": "#fff", "circle-stroke-width": 0.8 } });
+        clicables.push(id + "-puntos");
+      }
+    });
+    // Al tocar un distrito (u otro elemento) se muestran sus nombres y código.
+    const campos = ["DISTRITO_NOMBRE", "CANTON_NOMBRE", "PROVINCIA_NOMBRE", "NOMBRE"];
+    mapa.on("click", (e) => {
+      const f = mapa.queryRenderedFeatures(e.point, { layers: clicables })[0];
+      if (!f) return;
+      const html = campos.filter((c) => f.properties[c]).map((c) => `<div>${String(f.properties[c]).replace(/</g, "&lt;")}</div>`).join("");
+      new maplibregl.Popup({ closeButton: true }).setLngLat(e.lngLat).setHTML(html).addTo(mapa);
+    });
+    for (const l of clicables) {
+      mapa.on("mouseenter", l, () => (mapa.getCanvas().style.cursor = "pointer"));
+      mapa.on("mouseleave", l, () => (mapa.getCanvas().style.cursor = ""));
     }
   });
 })();

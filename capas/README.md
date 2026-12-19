@@ -6,7 +6,7 @@ Cada carpeta `NN_nombre/` es una capa. El nÃºmero indica el orden de construcciÃ
 
 | Capa | Estado |
 |---|---|
-| `00_geografia` | Pendiente (fase 1) |
+| `00_geografia` | Validada (v1.0) |
 | `10_tse` | Pendiente (fase 2) |
 | `20_censo` | Pendiente (fase 3) |
 | `30_servicios` | Pendiente (fase 4) |

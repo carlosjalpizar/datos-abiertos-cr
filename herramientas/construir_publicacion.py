@@ -38,10 +38,13 @@ def main(ruta_pub: str) -> None:
         destino.mkdir(parents=True, exist_ok=True)
         archivos = []
         for s in ficha.get("salidas") or []:
+            if s.get("publicar") is False:
+                continue  # p. ej. geometrías precisas pesadas: quedan en el repositorio
             origen = carpeta / s["archivo"]
             shutil.copy2(origen, destino / origen.name)
             archivos.append({"archivo": f"datos/{nombre}/{origen.name}",
-                             "descripcion": s.get("descripcion", "")})
+                             "descripcion": s.get("descripcion", ""),
+                             "mapa": s.get("mapa")})
         config["capas"].append({
             "id": nombre,
             "titulo": ficha.get("titulo"),
