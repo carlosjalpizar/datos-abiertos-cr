@@ -44,7 +44,8 @@ def main(ruta_pub: str) -> None:
             shutil.copy2(origen, destino / origen.name)
             archivos.append({"archivo": f"datos/{nombre}/{origen.name}",
                              "descripcion": s.get("descripcion", ""),
-                             "mapa": s.get("mapa")})
+                             "mapa": s.get("mapa"),
+                             "ficha": s.get("ficha")})
         config["capas"].append({
             "id": nombre,
             "titulo": ficha.get("titulo"),
