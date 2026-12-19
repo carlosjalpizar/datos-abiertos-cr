@@ -11,3 +11,4 @@ capas:      # se agregan a medida que se validan
   - 00_geografia
   - 10_tse
   - 20_censo
+  - 30_servicios

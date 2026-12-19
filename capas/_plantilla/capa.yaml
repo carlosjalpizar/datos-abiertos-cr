@@ -22,6 +22,17 @@ salidas:
   - archivo: "salida/tabla.csv"
     descripcion: "Una fila por ..."
     filas_esperadas: null       # número fijo si se conoce (p. ej. 492 distritos)
+    # Opcional, para tablas con una fila por distrito: datos que se agregan a la ficha
+    # que muestra el tablero al tocar un distrito.
+    # ficha: {llave: "DIST_POL_COD", campos: {COLUMNA: "Etiqueta"}}
+  # Opcional: un GeoJSON (WGS84) para dibujar en el tablero.
+  # - archivo: "salida/puntos_mapa.geojson"
+  #   descripcion: "..."
+  #   mapa: {estilo: "puntos", color: "#1f77b4", orden: 20, minzoom: 10, etiqueta: "Nombre corto"}
+  #   # estilo: relleno | borde | puntos; minzoom: desde qué acercamiento se dibuja;
+  #   # etiqueta: texto de la leyenda (puntos). Propiedades que muestra la ficha:
+  #   # NOMBRE, TIPO_CENTRO, DISTRITO_NOMBRE, CANTON_NOMBRE, PROVINCIA_NOMBRE.
+  #   # publicar: false  → el archivo queda en el repositorio pero no se copia al tablero.
 responsable: "@usuario-github"
 notas: >
   Decisiones, advertencias o limitaciones conocidas.

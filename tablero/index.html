@@ -19,6 +19,9 @@
   .capa { padding:8px 0; border-bottom:1px solid var(--borde); font-size:14px; }
   .capa small { display:block; color:var(--suave); }
   .vacio { color:var(--suave); font-size:14px; }
+  .leyenda { display:flex; align-items:center; gap:6px; margin-top:4px; font-size:13px; cursor:pointer; }
+  .leyenda .punto { width:10px; height:10px; border-radius:50%; border:1px solid #fff; box-shadow:0 0 0 1px #999; flex:none; }
+  .leyenda em { color:var(--suave); font-style:normal; font-size:12px; }
   #mapa { width:100%; height:100%; }
   footer { font-size:12px; color:var(--suave); padding:10px 0 0; }
   a { color:var(--acento); }
@@ -85,10 +88,13 @@
   // Cada archivo GeoJSON de una capa se dibuja según su ficha (capa.yaml → salidas[].mapa):
   //   estilo: "relleno" (polígonos con relleno suave y borde), "borde" (solo línea) o "puntos";
   //   minzoom: nivel de acercamiento desde el que se dibuja (para capas de muchos puntos).
+  //   etiqueta: nombre corto para la leyenda (solo puntos; se muestra con una casilla para ocultarlos).
   const poligonos = ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]];
   const archivos = [];
+  const divCapa = new Map();
   for (const capa of config.capas) {
     const div = document.createElement("div");
+    divCapa.set(capa.id, div);
     div.className = "capa";
     div.innerHTML = `<strong></strong><small></small>`;
     div.querySelector("strong").textContent = capa.titulo || capa.id;
@@ -155,6 +161,16 @@
         mapa.addLayer({ id: id + "-puntos", type: "circle", source: id, minzoom: m.minzoom || 0,
           paint: { "circle-color": color, "circle-radius": 3, "circle-stroke-color": "#fff", "circle-stroke-width": 0.8 } });
         clicables.push(id + "-puntos");
+        // Leyenda con casilla para mostrar u ocultar los puntos (etiqueta: capa.yaml → mapa.etiqueta)
+        const fila = document.createElement("label");
+        fila.className = "leyenda";
+        fila.innerHTML = `<input type="checkbox" checked><span class="punto"></span><span></span><em></em>`;
+        fila.querySelector(".punto").style.background = color;
+        fila.querySelector("span:not(.punto)").textContent = m.etiqueta || a.descripcion || a.archivo;
+        if (m.minzoom) fila.querySelector("em").textContent = "(al acercar)";
+        fila.querySelector("input").addEventListener("change", (ev) =>
+          mapa.setLayoutProperty(id + "-puntos", "visibility", ev.target.checked ? "visible" : "none"));
+        divCapa.get(a.capa.id)?.appendChild(fila);
       }
     });
     // Al tocar un distrito (u otro elemento) se muestran sus nombres y código.

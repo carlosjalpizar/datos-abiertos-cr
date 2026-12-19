@@ -9,6 +9,6 @@ Cada carpeta `NN_nombre/` es una capa. El n√∫mero indica el orden de construcci√
 | `00_geografia` | Validada (v1.0) |
 | `10_tse` | Validada (v1.0); falta agregar los poblados del Decreto 9-2025 |
 | `20_censo` | Validada (v1.0) |
-| `30_servicios` | Pendiente (fase 4) |
+| `30_servicios` | Validada (v1.0) |
 | `40_colfar` | Pendiente (fase 5) |
 | `50_estimaciones` | Pendiente (fase 6) |
