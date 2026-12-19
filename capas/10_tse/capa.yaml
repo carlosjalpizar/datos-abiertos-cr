@@ -54,7 +54,7 @@ salidas:
     filas_esperadas: 2142
   - archivo: "salida/centros_votacion_mapa.geojson"
     descripcion: "Centros de votación como puntos, para el mapa"
-    mapa: {estilo: "puntos", color: "#6f42c1", orden: 10, minzoom: 9}
+    mapa: {estilo: "puntos", color: "#6f42c1", orden: 10, minzoom: 9, etiqueta: "Centros de votación (TSE)"}
 responsable: "@carlosjalpizar"
 notas: >
   Relación de códigos: CODELEC = ID_DTE[0:3] + ID_DTE[5:8] y DIST_POL_COD = ID_DTA.

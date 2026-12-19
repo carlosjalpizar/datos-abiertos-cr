@@ -1,0 +1,121 @@
+id: "30_servicios"
+titulo: "Servicios de referencia: salud (CCSS), centros educativos (MEP) y lugares de culto (OSM)"
+descripcion: >
+  Puntos de referencia del entorno de cada establecimiento: sedes físicas de salud y EBAIS
+  de la CCSS, centros educativos públicos y privados del MEP, y lugares de culto de
+  OpenStreetMap (en Costa Rica las direcciones suelen darse desde la iglesia o la escuela).
+  Cada punto lleva el distrito donde cae y hay un conteo por distrito.
+version: "1.0"
+estado: "validada"
+tipo: "oficial"   # CCSS y MEP son oficiales; los lugares de culto vienen de OSM (abierto, colaborativo)
+frecuencia: "CCSS y MEP: cuando actualicen sus servicios (varias veces al año); OSM: cuando se quiera"
+depende_de: ["00_geografia"]
+llaves: ["DIST_POL_COD"]
+fuente:
+  nombre: "CCSS y MEP (servicios del SNIT) y OpenStreetMap (extracto de Geofabrik)"
+  url: "https://www.snitcr.go.cr/ico_servicios_ogc (nodos CCSS y MEP) y https://download.geofabrik.de/central-america/costa-rica.html"
+  fecha_corte: "2026-11-27"
+  archivo: "fuente/"
+  archivos:
+    - archivo: "fuente/CCSS_sedes_fisicas_salud.geojson.gz"
+      sha256: "7b98ecec930146d78fb44d221a498dce6ad6b639d5ea6c124319adc1b2f161bf"
+      nota: >
+        Capa sedes_fisicas_salud del servicio WFS de la CCSS
+        (https://mapas.ccss.sa.cr/geoserver/CCSS/wfs), descargada el 29/11/2026 en GeoJSON.
+        Versión de los datos: 2026-10-20. Guardada intacta en .gz; la huella es la del
+        archivo sin comprimir.
+      registros: 689
+    - archivo: "fuente/CCSS_ebais_conformados.geojson.gz"
+      sha256: "b368af31ce71e90f63df9b4028ec265d875b06f6cf2336ed8326729757837bcd"
+      nota: >
+        Capa ebais_conformados del mismo servicio, descargada el 29/11/2026. Versión de los
+        datos: 2026-10-20. Cada EBAIS tiene las coordenadas de su sede.
+      registros: 1225
+    - archivo: "fuente/MEP_centros_publicos_1.geojson.gz"
+      sha256: "1c17c57158e81dc41247dec38256535ae158f9e1bd18f6ca4e48e2f760abc89c"
+      nota: "Registros 1 a 2000 de MEP_CEPUBCR_1 (consulta en la nota de abajo, resultOffset=0)."
+      registros: 2000
+    - archivo: "fuente/MEP_centros_publicos_2.geojson.gz"
+      sha256: "8d4db00008c59d072071bbbf36d00de63852083727012114c8cfa1a356d41198"
+      nota: "Registros 2001 a 4000 de MEP_CEPUBCR_1 (resultOffset=2000)."
+      registros: 2000
+    - archivo: "fuente/MEP_centros_publicos_3.geojson.gz"
+      sha256: "0b27a9a93d604128f163b267038df62a24876c2b6d4e915934d7237dccc394f5"
+      nota: "Registros 4001 a 4638 de MEP_CEPUBCR_1 (resultOffset=4000)."
+      registros: 638
+    - archivo: "fuente/MEP_centros_privados.geojson.gz"
+      sha256: "49e4c4c7cf04e73896fddc0dcde35ef71d470a2f15a4c0dcc1f0461b4f7353f2"
+      nota: "Los 605 registros de MEP_CEPRIVCR_1 (resultOffset=0)."
+      registros: 605
+    - archivo: "fuente/osm_lugares_culto.osm.pbf"
+      sha256: "a209e1b1622c7e7ab6d8fa25542bd3badba72530f8d452e4dc9dacf799e39149"
+      nota: >
+        Extracto con fuente/extraer_osm.py: todos los objetos con amenity=place_of_worship
+        (2024 nodos, 1778 vías y 7 relaciones), copiados sin cambios, y los nodos que
+        necesitan para su geometría. Tomado de costa-rica-latest.osm.pbf de Geofabrik
+        (39 208 058 bytes, sha256 60b0fa9579af48fa1d072ecf17776daf66f39c04f6e4e92255fe5aca90653e74),
+        réplica de OSM del 27/11/2026 21:21 UTC, secuencia 2118. El archivo completo no se
+        guarda en el repositorio por su tamaño.
+      original_sha256: "60b0fa9579af48fa1d072ecf17776daf66f39c04f6e4e92255fe5aca90653e74"
+      fecha_replica: "2026-11-27T21:21:21Z"
+      registros: 3809
+  consulta_mep: >
+    https://sig.mep.go.cr/server/rest/services/<SERVICIO>/MapServer/0/query?where=1%3D1&outFields=*&outSR=4326&orderByFields=OBJECTID&resultOffset=<N>&resultRecordCount=2000&f=geojson
+    con SERVICIO = MEP_CEPUBCR_1 (públicos) o MEP_CEPRIVCR_1 (privados). Descargado el
+    19/12/2026. Según el SNIT, el MEP actualizó el servicio de centros públicos en agosto de 2026.
+licencia:
+  fuente: "CCSS y MEP: datos públicos, se cita la fuente. OpenStreetMap: Open Database License (ODbL) 1.0"
+  salida: "CC BY 4.0 para lo que viene de la CCSS y el MEP; ODbL 1.0 para lugares_culto_osm.* (base de datos derivada de OSM)"
+  atribucion: >
+    Fuentes: Caja Costarricense de Seguro Social (CCSS), servicio de sedes y EBAIS en el SNIT;
+    Ministerio de Educación Pública (MEP), Sistema de Información Geográfica (SIGMEP);
+    © colaboradores de OpenStreetMap, disponible bajo la Open Database License
+    (https://www.openstreetmap.org/copyright).
+salidas:
+  - archivo: "salida/sedes_salud_ccss.csv"
+    descripcion: "Sedes físicas de salud de la CCSS (hospitales, áreas de salud, sedes de EBAIS, centros especializados y direcciones de red) con su distrito"
+    filas_esperadas: 689
+  - archivo: "salida/ebais_ccss.csv"
+    descripcion: "EBAIS conformados de la CCSS, con su sede y distrito"
+    filas_esperadas: 1225
+  - archivo: "salida/centros_educativos_mep.csv"
+    descripcion: "Centros educativos públicos y privados del MEP con códigos SABER y presupuestario, dirección regional, circuito y distrito"
+    filas_esperadas: 5243
+  - archivo: "salida/lugares_culto_osm.csv"
+    descripcion: "Lugares de culto de OpenStreetMap (ODbL) con religión, denominación y distrito; CATOLICO = S para templos católicos"
+    filas_esperadas: 3809
+  - archivo: "salida/servicios_por_distrito.csv"
+    descripcion: "Conteo por distrito: sedes CCSS, hospitales, sedes de área, sedes de EBAIS, EBAIS, centros educativos públicos y privados, lugares de culto y templos católicos"
+    filas_esperadas: 492
+    ficha: {llave: "DIST_POL_COD", campos: {EBAIS: "EBAIS (CCSS)", HOSPITALES_CCSS: "Hospitales (CCSS)", CENTROS_EDUCATIVOS_PUBLICOS: "Centros educativos públicos (MEP)", CENTROS_EDUCATIVOS_PRIVADOS: "Centros educativos privados (MEP)", TEMPLOS_CATOLICOS: "Templos católicos (OSM)", LUGARES_CULTO: "Lugares de culto (OSM)"}}
+  - archivo: "salida/sedes_salud_ccss_mapa.geojson"
+    descripcion: "Sedes físicas de salud de la CCSS como puntos, para el mapa"
+    mapa: {estilo: "puntos", color: "#d62728", orden: 11, minzoom: 8, etiqueta: "Sedes de salud (CCSS)"}
+  - archivo: "salida/centros_educativos_mep_mapa.geojson"
+    descripcion: "Centros educativos del MEP como puntos, para el mapa"
+    mapa: {estilo: "puntos", color: "#1f77b4", orden: 12, minzoom: 10, etiqueta: "Centros educativos (MEP)"}
+  - archivo: "salida/lugares_culto_osm_mapa.geojson"
+    descripcion: "Lugares de culto de OpenStreetMap como puntos, para el mapa (© colaboradores de OpenStreetMap, ODbL)"
+    mapa: {estilo: "puntos", color: "#8c564b", orden: 13, minzoom: 10, etiqueta: "Lugares de culto (OSM)"}
+responsable: "@carlosjalpizar"
+notas: >
+  El distrito de cada punto se asigna por su ubicación con la geometría precisa de
+  00_geografia (UBICACION = DENTRO). Un punto que no cae en ningún distrito queda sin
+  distrito (UBICACION = FUERA), con el distrito más cercano y la distancia solo como
+  referencia; no se le asigna porque puede estar del otro lado de la frontera. Quedan
+  afuera 3 centros del MEP y 7 lugares de culto de OSM, de dos tipos:
+  (a) islas del golfo de Nicoya que no están en la geometría de la división territorial
+  del TSE: Isla de Cedros y La Islita (MEP) e Isla San Lucas (OSM);
+  (b) puntos a menos de 400 m de la frontera con Panamá (Río Sereno, Canoas, Corredor,
+  La Cuesta, Sabalito y Telire): algunos pueden estar del lado panameño (el extracto de
+  Geofabrik incluye un margen) y otros reflejar la precisión de la línea fronteriza; por
+  ejemplo, la escuela Río Sereno es del MEP.
+  Todas las sedes de la CCSS y los EBAIS caen dentro de un distrito. Los campos
+  PROVINCIA_CCSS, CANTON_CCSS, DISTRITO_CCSS, PROVINCIA_MEP, CANTON_MEP y DISTRITO_MEP son
+  los que escribe cada institución y se conservan tal cual (coinciden con el distrito por
+  ubicación en el 98 % y el 97 % de los casos; casi todas las diferencias son variantes del
+  nombre). El distrito de este proyecto es DIST_POL_COD.
+  Datos del MEP que se conservan tal cual: el código SABER 105158-00 (CINDEA San Miguel)
+  aparece dos veces, con ubicaciones en Sarapiquí y La Virgen, y el IPEC Cañas-Palmira no
+  tiene código SABER. OSM es colaborativo: no lista todos los templos ni garantiza que
+  sigan activos; 100 lugares de culto no tienen nombre en OSM.
