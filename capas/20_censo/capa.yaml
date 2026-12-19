@@ -1,0 +1,59 @@
+id: "20_censo"
+titulo: "Población y vivienda 2022 (INEC)"
+descripcion: >
+  Resultados de la Estimación de Población y Vivienda 2022 del INEC por provincia, cantón
+  y distrito: población por sexo, viviendas individuales (totales, ocupadas y desocupadas),
+  promedio de ocupantes, área oficial, densidad, crecimiento 2011-2022 y relación
+  hombre-mujer. Se publican tal cual y, además, ubicados en los 492 distritos actuales.
+version: "1.0"
+estado: "validada"
+tipo: "oficial"
+frecuencia: "por censo o estimación oficial del INEC"
+depende_de: ["00_geografia"]
+llaves: ["DIST_POL_COD", "CANTON_COD", "PROV_COD"]
+fuente:
+  nombre: "INEC, Estimación de Población y Vivienda 2022 — Resultados (cuadros 1 a 12)"
+  url: "https://inec.cr/tabulados → https://stinecdtiprod01.blob.core.windows.net/inec/admin.inec.cr/2025-06/reResultadosEstimacionPoblacionVivienda2022.xlsx"
+  fecha_corte: "2022-06"
+  fecha_descarga: "2026-12-19"
+  fecha_archivo_servidor: "2026-11-20"
+  archivo: "fuente/reResultadosEstimacionPoblacionVivienda2022.xlsx"
+  sha256: "1da1a8e241e89ea45e2ee240b59471fba893a2c24f16f71a8211fb9c5dd3941c"
+  nota: >
+    Archivo oficial descargado sin cambios (141 886 bytes). Es una ESTIMACIÓN del INEC
+    basada en el censo de 2022 (cobertura censal del 61 %), no un conteo completo.
+    Usa la división territorial de diciembre de 2020: 82 cantones y 487 distritos.
+equivalencias:
+  archivo: "fuente/equivalencias_inec_dta.csv"
+  nota: >
+    Elaboración de este proyecto: código actual (DIST_POL_COD) de cada distrito del INEC,
+    a partir del catálogo validado CAT_DIVISION_POLITICA. Monteverde y Puerto Jiménez,
+    que el INEC publica como distritos de Puntarenas y Golfito, toman sus códigos actuales
+    (61201 y 61301).
+licencia:
+  fuente: "Datos públicos del INEC; se cita la fuente"
+  salida: "CC BY 4.0 (elaboración); datos del INEC"
+  atribucion: "Fuente: INEC-Costa Rica. Estimación de Población y Vivienda 2022"
+salidas:
+  - archivo: "salida/inec_2022.csv"
+    descripcion: "Cuadros 11 y 12 del INEC tal cual: 577 filas (país, provincias, cantones y distritos de 2020) con su nivel"
+    filas_esperadas: 577
+  - archivo: "salida/distritos_censo.csv"
+    descripcion: "Datos del INEC en los 492 distritos actuales; los 4 distritos posteriores al censo e Isla del Coco quedan sin datos (ver NOTA)"
+    filas_esperadas: 492
+    ficha: {llave: "DIST_POL_COD", campos: {POBLACION: "Población 2022 (INEC)", VIVIENDAS_OCUPADAS: "Viviendas ocupadas", AREA_KM2: "Área oficial (km²)", DENSIDAD_HAB_KM2: "Habitantes por km²", NOTA: "Nota"}}
+  - archivo: "salida/cantones_censo.csv"
+    descripcion: "Suma de los distritos por cantón actual (84)"
+    filas_esperadas: 84
+  - archivo: "salida/provincias_censo.csv"
+    descripcion: "Suma de los distritos por provincia"
+    filas_esperadas: 7
+responsable: "@carlosjalpizar"
+notas: >
+  Diferencias con los cantones del INEC: el cantón 601 Puntarenas y el 607 Golfito suman
+  menos que en el cuadro del INEC porque Monteverde (612) y Puerto Jiménez (613) hoy son
+  cantones aparte. Los distritos 30206, 30404, 40207 y 61103 se crearon después del censo:
+  el INEC los cuenta dentro de 30201, 30401, 40202 y 61102. La repartición de esa población
+  entre el distrito de origen y el nuevo es una estimación propia y se publicará en la capa
+  50_estimaciones. Dato del INEC que se conserva tal cual: en 20 distritos de Turrubares y
+  Puntarenas el total de viviendas tiene decimales y no es igual a ocupadas + desocupadas.

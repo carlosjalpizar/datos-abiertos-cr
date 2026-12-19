@@ -12,7 +12,7 @@ La información está organizada en **capas**, de la más estable en el tiempo a
 |---|---|---|---|
 | `00_geografia` | Provincias, cantones y distritos vigentes, con sus polígonos | Con cada decreto de división territorial | **Validada (v1.0)** |
 | `10_tse` | Distritos electorales, centros de votación y electores por distrito electoral (solo totales del padrón) | Por elección; los electores, cada mes | **Validada (v1.0)**; poblados del Decreto 9-2025, pendiente |
-| `20_censo` | Población, viviendas y hogares del Censo 2022 del INEC | Cada censo | Pendiente |
+| `20_censo` | Población y viviendas 2022 del INEC (estimación oficial), por distrito | Cada censo | **Validada (v1.0)** |
 | `30_servicios` | Puntos de referencia: sedes de la CCSS, escuelas e iglesias | Una vez al año | Pendiente |
 | `40_colfar` | Establecimientos farmacéuticos según el padrón publicado por el Colegio | Cada mes | Pendiente |
 | `50_estimaciones` | Clasificación y ubicación revisadas, mercado estimado (con su metodología) y regentes necesarios | Cuando cambian las capas anteriores | Pendiente |
