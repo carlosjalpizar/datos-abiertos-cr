@@ -133,7 +133,7 @@
       } catch (e) { /* si una tabla no carga, la ficha muestra lo demás */ }
     }
   }
-  const numero = (v) => (/^-?\d+(\.\d+)?$/.test(v) ? Number(v).toLocaleString("es-CR") : v);
+  const numero = (v) => (/^-?\d+(\.\d+)?$/.test(v) ? Number(v).toLocaleString("es-CR", { maximumFractionDigits: 1 }) : v);
 
   const iniciar = () => {
     const clicables = [];
