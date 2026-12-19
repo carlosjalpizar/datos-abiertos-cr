@@ -10,7 +10,7 @@ La información está organizada en **capas**, de la más estable en el tiempo a
 
 | Capa | Contenido | Cambia | Estado |
 |---|---|---|---|
-| `00_geografia` | Provincias, cantones y distritos vigentes, con sus polígonos | Con cada decreto de división territorial | Pendiente |
+| `00_geografia` | Provincias, cantones y distritos vigentes, con sus polígonos | Con cada decreto de división territorial | **Validada (v1.0)** |
 | `10_tse` | Distritos electorales, centros de votación, poblados y población adulta estimada por distrito electoral (solo totales) | Por elección; los electores, cada mes | Pendiente |
 | `20_censo` | Población, viviendas y hogares del Censo 2022 del INEC | Cada censo | Pendiente |
 | `30_servicios` | Puntos de referencia: sedes de la CCSS, escuelas e iglesias | Una vez al año | Pendiente |

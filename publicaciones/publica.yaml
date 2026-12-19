@@ -7,4 +7,5 @@ descripcion: "Establecimientos farmacéuticos de Costa Rica y su entorno territo
 aviso: >
   Información no oficial, elaborada a partir de fuentes públicas. No es el registro oficial
   del Colegio de Farmacéuticos de Costa Rica ni sustituye sus funciones.
-capas: []   # se agregan a medida que se validan: 00_geografia, 10_tse, ...
+capas:      # se agregan a medida que se validan
+  - 00_geografia

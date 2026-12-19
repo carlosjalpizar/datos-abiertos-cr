@@ -1,0 +1,59 @@
+id: "00_geografia"
+titulo: "División territorial administrativa: provincias, cantones y distritos"
+descripcion: >
+  Las 7 provincias, 84 cantones y 492 distritos administrativos vigentes, con su
+  geometría. Se obtienen agrupando por código de distrito administrativo (ID_DTA)
+  los 2130 polígonos de distritos electorales que publica el TSE en el SNIT.
+version: "1.0"
+estado: "validada"
+tipo: "oficial"
+frecuencia: "con cada cambio de la división territorial (decreto del TSE)"
+depende_de: []
+llaves: ["PROV_COD", "CANTON_COD", "DIST_POL_COD"]
+fuente:
+  nombre: "Tribunal Supremo de Elecciones, capa Division_Territorial_Electoral (comicios 2026), publicada en el SNIT"
+  url: "https://www.snitcr.go.cr (servicio WFS del TSE)"
+  fecha_corte: "2026-11-28"
+  archivo: "fuente/TSE_Division_Territorial_Electoral.geojson.gz"
+  sha256: "4a3a6517cd597f1d37395e869e894e8a01d4559f24534a76a56fd1996ef1d2ac"
+  nota: >
+    El .gz contiene el archivo descargado, byte por byte (80 290 411 bytes, WGS84,
+    2130 polígonos). La huella sha256 es la del GeoJSON sin comprimir. Dos de los
+    2130 polígonos de la fuente no son geometrías válidas; no se tocan en la fuente
+    y se corrigen solo al unirlos.
+licencia:
+  fuente: "Datos públicos del TSE; se cita la fuente"
+  salida: "CC BY 4.0 (elaboración); geometrías del TSE"
+  atribucion: "Fuente: Tribunal Supremo de Elecciones, vía SNIT"
+parametros:
+  crs_area: "EPSG:5367 (CR05 / CRTM05)"
+  tolerancia_mapa_m: 25
+  tolerancia_mapa_grados: 0.0002
+salidas:
+  - archivo: "salida/distritos.csv"
+    descripcion: "Una fila por distrito: códigos, nombres, etiquetas código - nombre, distritos electorales, área geométrica y punto representativo"
+    filas_esperadas: 492
+  - archivo: "salida/cantones.csv"
+    descripcion: "Una fila por cantón"
+    filas_esperadas: 84
+  - archivo: "salida/provincias.csv"
+    descripcion: "Una fila por provincia"
+    filas_esperadas: 7
+  - archivo: "salida/distritos.geojson.gz"
+    descripcion: "Geometría PRECISA de los 492 distritos: unión de los polígonos de la fuente, sin simplificar ni redondear (8 decimales)"
+    publicar: false
+  - archivo: "salida/distritos_mapa.geojson"
+    descripcion: "Distritos simplificados, SOLO PARA VISUALIZACIÓN (a menos de 25 m de la versión precisa)"
+    mapa: {estilo: "relleno", color: "#0b6e4f", grosor: 0.4, orden: 1}
+  - archivo: "salida/cantones_mapa.geojson"
+    descripcion: "Cantones simplificados, SOLO PARA VISUALIZACIÓN"
+    mapa: {estilo: "borde", color: "#1f2328", grosor: 1.0, orden: 2}
+  - archivo: "salida/provincias_mapa.geojson"
+    descripcion: "Provincias simplificadas, SOLO PARA VISUALIZACIÓN"
+    mapa: {estilo: "borde", color: "#1f2328", grosor: 2.2, orden: 3}
+responsable: "@carlosjalpizar"
+notas: >
+  AREA_GEOMETRICA_KM2 es el área de la geometría medida en CRTM05; no es el área
+  oficial del INEC, que se publicará en la capa 20_censo. Para cálculos (por ejemplo,
+  en qué distrito cae un punto) usar siempre distritos.geojson.gz, no las versiones
+  _mapa. La Isla del Coco (60110) está incluida.
