@@ -4,8 +4,8 @@ descripcion: >
   Puntos de referencia del entorno de cada establecimiento: sedes físicas de salud y EBAIS
   de la CCSS, centros educativos públicos y privados del MEP, y lugares de culto de
   OpenStreetMap (en Costa Rica las direcciones suelen darse desde la iglesia o la escuela).
-  Cada punto lleva el distrito donde cae y hay un conteo por distrito.
-version: "1.0"
+  Cada punto lleva el distrito administrativo y el distrito electoral donde cae, y hay un conteo por distrito y por distrito electoral.
+version: "1.1"
 estado: "validada"
 tipo: "oficial"   # CCSS y MEP son oficiales; los lugares de culto vienen de OSM (abierto, colaborativo)
 frecuencia: "CCSS y MEP: cuando actualicen sus servicios (varias veces al año); OSM: cuando se quiera"
@@ -87,7 +87,10 @@ salidas:
   - archivo: "salida/servicios_por_distrito.csv"
     descripcion: "Conteo por distrito: sedes CCSS, hospitales, sedes de área, sedes de EBAIS, EBAIS, centros educativos públicos y privados, lugares de culto y templos católicos"
     filas_esperadas: 492
-    ficha: {llave: "DIST_POL_COD", campos: {EBAIS: "EBAIS (CCSS)", HOSPITALES_CCSS: "Hospitales (CCSS)", CENTROS_EDUCATIVOS_PUBLICOS: "Centros educativos públicos (MEP)", CENTROS_EDUCATIVOS_PRIVADOS: "Centros educativos privados (MEP)", TEMPLOS_CATOLICOS: "Templos católicos (OSM)", LUGARES_CULTO: "Lugares de culto (OSM)"}}
+  - archivo: "salida/servicios_por_distrito_electoral.csv"
+    descripcion: "El mismo conteo por distrito electoral (2130), con el polígono electoral preciso de 00_geografia"
+    filas_esperadas: 2130
+    ficha: {llave: "CODELEC", titulo: "Distrito electoral · servicios", campos: {EBAIS: "EBAIS (CCSS)", HOSPITALES_CCSS: "Hospitales (CCSS)", CENTROS_EDUCATIVOS_PUBLICOS: "Centros educativos públicos (MEP)", CENTROS_EDUCATIVOS_PRIVADOS: "Centros educativos privados (MEP)", TEMPLOS_CATOLICOS: "Templos católicos (OSM)", LUGARES_CULTO: "Lugares de culto (OSM)"}}
   - archivo: "salida/sedes_salud_ccss_mapa.geojson"
     descripcion: "Sedes físicas de salud de la CCSS como puntos, para el mapa"
     mapa: {estilo: "puntos", color: "#d62728", orden: 11, minzoom: 8, etiqueta: "Sedes de salud (CCSS)"}

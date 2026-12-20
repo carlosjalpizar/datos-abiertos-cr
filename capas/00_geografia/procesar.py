@@ -8,6 +8,10 @@ Salidas:
 - distritos.csv, cantones.csv, provincias.csv: tablas con códigos, nombres y área.
 - distritos.geojson.gz: los 492 distritos, uniendo los polígonos electorales de
   cada ID_DTA SIN simplificar ni redondear coordenadas (8 decimales, como la fuente).
+- distritos_electorales.csv: los 2130 distritos electorales con polígono (CODELEC, ID_DTE,
+  distrito administrativo, área y punto interior).
+- distritos_electorales_mapa.geojson: sus polígonos simplificados para el mapa. La geometría
+  precisa es la de la fuente (fuente/TSE_Division_Territorial_Electoral.geojson.gz).
 - distritos_mapa.geojson, cantones_mapa.geojson, provincias_mapa.geojson:
   versiones simplificadas SOLO PARA VISUALIZACIÓN (tolerancia en TOLERANCIA_GRADOS),
   con topología compartida para que los límites vecinos coincidan.
@@ -119,6 +123,30 @@ def main() -> None:
     escribir_geojson(mc, SALIDA / "cantones_mapa.geojson", DECIMALES_MAPA)
     mp = m.dissolve("PROV_COD", aggfunc="first").reset_index()[["PROV_COD", "PROVINCIA_NOMBRE", "geometry"]]
     escribir_geojson(mp, SALIDA / "provincias_mapa.geojson", DECIMALES_MAPA)
+
+    # --- Distritos electorales (2130 polígonos de la fuente)
+    e["ID_DTE"] = e["ID_DTE"].astype(str).str.zfill(8)
+    e["CODELEC"] = e.ID_DTE.str[:3] + e.ID_DTE.str[5:8]
+    e["geometry"] = e.geometry.apply(lambda g: g if g.is_valid else make_valid(g))
+    de = e.merge(d[["DIST_POL_COD", "PROVINCIA_NOMBRE", "CANTON_NOMBRE", "DISTRITO_NOMBRE"]],
+                 left_on="ID_DTA", right_on="DIST_POL_COD", how="left")
+    de["NOMBRE_DTE"] = de["NOM_DTE"].astype(str).str.strip()
+    de["CODELEC_NOMBRE"] = [etiqueta(c, n) for c, n in zip(de.CODELEC, de.NOMBRE_DTE)]
+    de["AREA_GEOMETRICA_KM2"] = (de.to_crs(CRS_AREA).area / 1e6).round(4)
+    pe = de.geometry.representative_point()
+    de["LAT"] = pe.y.round(6)
+    de["LON"] = pe.x.round(6)
+    de = de.sort_values("CODELEC").reset_index(drop=True)
+    cols_e = ["CODELEC", "ID_DTE", "NOMBRE_DTE", "CODELEC_NOMBRE", "DIST_POL_COD", "DISTRITO_NOMBRE",
+              "CANTON_NOMBRE", "PROVINCIA_NOMBRE", "AREA_GEOMETRICA_KM2", "LAT", "LON"]
+    de[cols_e].to_csv(SALIDA / "distritos_electorales.csv", index=False, encoding="utf-8")
+    props_e = ["CODELEC", "CODELEC_NOMBRE", "DIST_POL_COD", "DISTRITO_NOMBRE", "CANTON_NOMBRE", "PROVINCIA_NOMBRE"]
+    me = tp.Topology(de[props_e + ["geometry"]], prequantize=False,
+                     toposimplify=TOLERANCIA_GRADOS).to_gdf()
+    me = me.set_crs(4326, allow_override=True)
+    me["geometry"] = me.geometry.apply(lambda g: g if g.is_valid else make_valid(g))
+    me = me.sort_values("CODELEC").reset_index(drop=True)
+    escribir_geojson(me[props_e + ["geometry"]], SALIDA / "distritos_electorales_mapa.geojson", DECIMALES_MAPA)
 
     print(f"00_geografia: {len(p)} provincias, {len(c)} cantones, {len(d)} distritos "
           f"(de {len(e)} distritos electorales).")

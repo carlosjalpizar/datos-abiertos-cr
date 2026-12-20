@@ -1,0 +1,87 @@
+id: "15_tse_perfil"
+titulo: "Perfil del electorado por distrito electoral (TSE, setiembre 2026)"
+descripcion: >
+  Electores de cada distrito electoral por sexo, edad, lugar de nacimiento (personas
+  naturalizadas), nuevo electorado y provincia de inscripción, con el tipo de distrito
+  especial, la zona del INEC y la región de MIDEPLAN. Solo conteos agregados: no hay
+  datos de personas.
+version: "1.0"
+estado: "validada"
+tipo: "oficial"
+frecuencia: "cuando el TSE actualice el informe del padrón (varias veces al año)"
+depende_de: ["00_geografia"]
+llaves: ["CODELEC", "DIST_POL_COD"]
+fuente:
+  nombre: "TSE, Unidad de Estadística: informe Power BI \"Padrón Nacional Electoral Setiembre 2026\""
+  url: "https://www.tse.go.cr/padron-elec2026.html"
+  fecha_corte: "2026-09"
+  fecha_descarga: "2026-12-19"
+  archivo: "fuente/"
+  archivos:
+    - archivo: "fuente/control_totales.csv.gz"
+      sha256: "7c9cd7ca501506c1a0b05e4758dca8bd76db0f4e51a7108ea07fb4c831ed7fd0"
+      registros: 1
+    - archivo: "fuente/diccionarios_tse_pbi.csv.gz"
+      sha256: "40e6c9f062aa63b8a6913328be4562f71ba6cce3989743f9b437416538162535"
+      registros: 19
+    - archivo: "fuente/distritos_electorales_tse_pbi.csv.gz"
+      sha256: "bfa05b3c25e39d01e73847955cc2f7db841e00171c57f8ea3c9e3ff4a194225b"
+      registros: 2179
+    - archivo: "fuente/electores_digito1.csv.gz"
+      sha256: "a1af31c992c6976e70e4a0b610d09acfc137325a2c797790f99109f42c94857e"
+      registros: 17952
+    - archivo: "fuente/electores_sexo_edad.csv.gz"
+      sha256: "b603c03cf19563f9bc18c3693aef69fcc8c79cf3d600fcce57ec26c5e899094c"
+      registros: 268567
+    - archivo: "fuente/electores_sexo_lugar_nacimiento.csv.gz"
+      sha256: "00246212fb1b891417814236f8f3eda4b3a6d496d04220eab3677b3ec159c844"
+      registros: 20832
+    - archivo: "fuente/electores_sexo_nuevo.csv.gz"
+      sha256: "96aba0d8d1f4db8238cd0fc24839a078ca5f1e8df0fd2c2cba2d4124aeb7c60a"
+      registros: 8019
+    - archivo: "fuente/territorial_tse_pbi.csv.gz"
+      sha256: "ed39cab8c87191d2e7f16369a161bd377525a603a68f05eaa6f5c8c6422ee664"
+      registros: 538
+  nota: >
+    El informe no tiene descarga. Los conteos se extrajeron con fuente/extraer_tse_powerbi.py,
+    que consulta el servicio de datos del propio informe y pide SOLO totales agrupados por
+    distrito electoral y categoría; nunca cédulas, nombres, apellidos ni fechas exactas.
+    Control: 3 762 240 electores (1 864 905 hombres y 1 897 335 mujeres), igual que el
+    informe. Los .csv.gz se guardan tal como los produjo el script; la huella es la del
+    archivo sin comprimir.
+licencia:
+  fuente: "Contenido del sitio del TSE bajo Creative Commons BY-SA 4.0"
+  salida: "CC BY-SA 4.0 (la licencia de la fuente exige compartir lo derivado con la misma licencia)"
+  atribucion: "Fuente: Tribunal Supremo de Elecciones (TSE), Unidad de Estadística, Padrón Nacional Electoral, setiembre de 2026. CC BY-SA 4.0."
+salidas:
+  - archivo: "salida/perfil_distrito_electoral.csv"
+    descripcion: "Una fila por distrito electoral (2130 con polígono y 49 consulados): sexo, grupos de edad, 65 años o más, naturalizados, nuevo electorado, provincia de inscripción, tipo de distrito, zona INEC, región MIDEPLAN e indicadores en %"
+    filas_esperadas: 2179
+    ficha: {llave: "CODELEC", titulo: "Distrito electoral · padrón TSE (setiembre 2026)", campos: {ELECTORES: "Electores", PCT_MUJERES: "Mujeres (%)", PCT_HOMBRES: "Hombres (%)", EDAD_PROMEDIO: "Edad promedio (años)", PCT_65_MAS: "65 años o más (%)", PCT_NATURALIZADOS: "Naturalizados (%)", NUEVO_ELECTORADO: "Nuevo electorado", ZONA_INEC: "Zona (INEC)"}}
+  - archivo: "salida/perfil_distrito_administrativo.csv"
+    descripcion: "El mismo perfil sumado por distrito administrativo (492)"
+    filas_esperadas: 492
+  - archivo: "salida/electores_sexo_edad.csv"
+    descripcion: "Electores por distrito electoral, sexo y edad en años cumplidos (16 a 119)"
+    filas_esperadas: 268567
+  - archivo: "salida/electores_sexo_lugar_nacimiento.csv"
+    descripcion: "Electores por distrito electoral, sexo y lugar de nacimiento (COSTA RICA o país de origen de las personas naturalizadas)"
+    filas_esperadas: 20832
+  - archivo: "salida/electores_sexo_nuevo.csv"
+    descripcion: "Electores por distrito electoral, sexo y nuevo electorado (1 = nacidos entre el 2/2/2008 y el 6/2/2010 o naturalizados después del 1/2/2025)"
+    filas_esperadas: 8019
+  - archivo: "salida/electores_digito1.csv"
+    descripcion: "Electores por distrito electoral según el primer dígito de la cédula (1 a 7 = provincia de inscripción del nacimiento, 8 = naturalizado, 9 = otros casos)"
+    filas_esperadas: 17952
+responsable: "@carlosjalpizar"
+notas: >
+  La columna PCD del informe está armada sin ceros a la izquierda (San Rafael de Escazú,
+  10203, aparece como 12003) y choca entre cantones; no se usa. El distrito administrativo
+  se toma de los primeros 5 dígitos de PCDE (= ID_DTE). En la fuente, LUGAR_NACIMIENTO vacío
+  significa nacido en Costa Rica (en la salida se escribe COSTA RICA); los países coinciden
+  con DIGITO1 = 8. El informe usa el padrón de setiembre; la capa 10_tse usa el padrón
+  descargable de noviembre (3 764 647): las diferencias son pequeñas, salvo La Peregrina
+  (101034, "CAMBIO DE NOMBRE"), cuyos electores aparecen en noviembre dentro de Uruca
+  (101004). Los 5 códigos PENDIENTE de 10_tse no están en este informe.
+  EDAD_PROMEDIO se calcula con las edades en años cumplidos; EDAD_PROMEDIO_TSE es la del
+  informe (difieren en menos de 0,01 años).

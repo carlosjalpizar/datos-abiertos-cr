@@ -71,6 +71,18 @@ def main() -> None:
     comprobar(peor <= tolerancia,
               f"La versión para el mapa se aleja hasta {peor:.1f} m (máximo {tolerancia} m)")
 
+    # 5. Distritos electorales
+    de = pd.read_csv(SALIDA / "distritos_electorales.csv", dtype={"CODELEC": str, "ID_DTE": str, "DIST_POL_COD": str})
+    comprobar(len(de) == 2130 and de.CODELEC.is_unique, "distritos_electorales.csv no tiene 2130 CODELEC únicos")
+    comprobar((de.CODELEC == de.ID_DTE.str[:3] + de.ID_DTE.str[5:8]).all(), "CODELEC no sigue la regla ID_DTE[0:3] + ID_DTE[5:8]")
+    comprobar((de.DIST_POL_COD == de.ID_DTE.str[:5]).all(), "DIST_POL_COD no coincide con ID_DTE[0:5]")
+    comprobar(set(de.DIST_POL_COD) == set(d.DIST_POL_COD), "los distritos electorales no cubren los 492 distritos")
+    comprobar(abs(de.AREA_GEOMETRICA_KM2.sum() - d.AREA_GEOMETRICA_KM2.astype(float).sum()) < 1,
+              "el área de los distritos electorales no suma el área de los distritos")
+    me = gpd.read_file(SALIDA / "distritos_electorales_mapa.geojson")
+    comprobar(len(me) == 2130 and set(me.CODELEC.astype(str)) == set(de.CODELEC),
+              "distritos_electorales_mapa.geojson no tiene los 2130 distritos electorales")
+
     if errores:
         raise SystemExit("\n".join(errores))
     print(f"00_geografia: validación correcta (fuente sin cambios; mapa a ≤ {peor:.1f} m de la versión precisa)")
