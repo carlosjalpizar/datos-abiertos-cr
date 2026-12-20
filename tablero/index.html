@@ -125,7 +125,7 @@
       [capa.fecha_corte ? `Corte: ${capa.fecha_corte}` : "", capa.atribucion || ""].filter(Boolean).join(" · ");
     lista.appendChild(div);
     for (const a of capa.archivos || []) {
-      if (/\.geojson$/i.test(a.archivo) && a.mapa) archivos.push({ capa, ...a });
+      if (/\.geojson(\?|$)/i.test(a.archivo) && a.mapa) archivos.push({ capa, ...a });
     }
   }
   archivos.sort((x, y) => (x.mapa.orden || 0) - (y.mapa.orden || 0));
@@ -154,7 +154,7 @@
   const fichas = [];
   for (const capa of config.capas) {
     for (const a of capa.archivos || []) {
-      if (!a.ficha || !/\.csv$/i.test(a.archivo)) continue;
+      if (!a.ficha || !/\.csv(\?|$)/i.test(a.archivo)) continue;
       try {
         const filas = leerCSV(await (await fetch(a.archivo)).text());
         const indice = new Map(filas.map((f) => [f[a.ficha.llave], f]));
@@ -209,14 +209,15 @@
       let html = campos.filter((c) => props[c]).map((c) => `<div>${esc(props[c])}</div>`).join("");
       const extra = camposPorCapa.get(capaId);
       if (extra) {
-        html += `<div class="ficha-titulo">Datos del sitio</div>`;
+        let filas = "";
         for (const [col, etiqueta] of Object.entries(extra)) {
           const v = props[col];
           if (v === undefined || v === null || v === "" || v === "-") continue;
-          html += /^https?:\/\//.test(v)
+          filas += /^https?:\/\//.test(v)
             ? `<div><a href="${esc(v)}" target="_blank" rel="noopener">${esc(etiqueta)}</a></div>`
             : `<div><small>${esc(etiqueta)}:</small> <strong>${esc(String(v))}</strong></div>`;  // sin formato: son códigos y textos
         }
+        if (filas) html += `<div class="ficha-titulo">Datos del sitio</div>` + filas;
       }
       for (const t of fichas) {
         const fila = t.indice.get(props[t.llave]);
