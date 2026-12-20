@@ -39,6 +39,9 @@ salidas:
   #   # Para puntos: campos: {PROPIEDAD: "Etiqueta"} agrega a la ficha los datos del sitio
   #   # (un valor que empieza con http se muestra como enlace).
   #   # publicar: false  → el archivo queda en el repositorio pero no se copia al tablero.
+  #   # radio: tamaño de los puntos (3 por omisión).
+  #   # color_por: {campo: PROPIEDAD, colores: {valor: "#rrggbb", ...}} → un color por valor
+  #   #   (p. ej. por tipo de centro), con su clave en la leyenda; los demás valores usan color.
 responsable: "@usuario-github"
 notas: >
   Decisiones, advertencias o limitaciones conocidas.

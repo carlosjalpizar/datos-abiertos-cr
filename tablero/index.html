@@ -22,6 +22,9 @@
   .ficha-titulo { margin-top: 6px; padding-top: 4px; border-top: 1px solid #ddd; font-weight: 600; font-size: 12px; color: #0b6e4f; }
   .leyenda { display:flex; align-items:center; gap:6px; margin-top:4px; font-size:13px; cursor:pointer; }
   .leyenda .punto { width:10px; height:10px; border-radius:50%; border:1px solid #fff; box-shadow:0 0 0 1px #999; flex:none; }
+  .clave-colores { display:flex; flex-wrap:wrap; gap:4px 10px; margin:4px 0 0 22px; font-size:12px; color:var(--suave); }
+  .clave-colores > span { display:flex; align-items:center; gap:4px; }
+  .clave-colores .punto { width:9px; height:9px; border-radius:50%; box-shadow:0 0 0 1px #999; display:inline-block; }
   .leyenda em { color:var(--suave); font-style:normal; font-size:12px; }
   .columna-mapa { display:flex; flex-direction:column; min-height:0; position:relative; }
   .zona-mapa { position:relative; flex:1; min-height:0; display:flex; }
@@ -112,6 +115,7 @@
   //   estilo: "relleno" (polígonos con relleno suave y borde), "borde" (solo línea) o "puntos";
   //   minzoom: nivel de acercamiento desde el que se dibuja (para capas de muchos puntos).
   //   etiqueta: nombre corto para la leyenda (solo puntos; se muestra con una casilla para ocultarlos).
+  //   radio: tamaño de los puntos; color_por: {campo, colores: {valor: color}} colorea cada punto según una propiedad.
   const poligonos = ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]];
   const archivos = [];
   const divCapa = new Map();
@@ -183,8 +187,11 @@
           paint: { "line-color": color, "line-width": m.grosor || 0.8, "line-opacity": 0.8 } });
       }
       if (m.estilo === "puntos") {
+        // color_por (opcional): un color por valor de una propiedad, p. ej. la cadena de cada farmacia.
+        const cp = m.color_por;
+        const colorPunto = cp ? ["match", ["get", cp.campo], ...Object.entries(cp.colores).flat(), color] : color;
         mapa.addLayer({ id: id + "-puntos", type: "circle", source: id, minzoom: m.minzoom || 0,
-          paint: { "circle-color": color, "circle-radius": 3, "circle-stroke-color": "#fff", "circle-stroke-width": 0.8 } });
+          paint: { "circle-color": colorPunto, "circle-radius": m.radio || 3, "circle-stroke-color": "#fff", "circle-stroke-width": 0.8 } });
         clicables.push(id + "-puntos");
         // Leyenda con casilla para mostrar u ocultar los puntos (etiqueta: capa.yaml → mapa.etiqueta)
         const fila = document.createElement("label");
@@ -196,6 +203,18 @@
         fila.querySelector("input").addEventListener("change", (ev) =>
           mapa.setLayoutProperty(id + "-puntos", "visibility", ev.target.checked ? "visible" : "none"));
         divCapa.get(a.capa.id)?.appendChild(fila);
+        if (cp) {
+          const clave = document.createElement("div");
+          clave.className = "clave-colores";
+          for (const [valor, c] of Object.entries(cp.colores)) {
+            const e = document.createElement("span");
+            e.innerHTML = `<span class="punto"></span><span></span>`;
+            e.querySelector(".punto").style.background = c;
+            e.querySelector("span:not(.punto)").textContent = valor;
+            clave.appendChild(e);
+          }
+          divCapa.get(a.capa.id)?.appendChild(clave);
+        }
       }
     });
     // Al tocar un distrito (u otro elemento) se muestran sus nombres y código.
@@ -220,7 +239,7 @@
         if (filas) html += `<div class="ficha-titulo">Datos del sitio</div>` + filas;
       }
       for (const t of fichas) {
-        const fila = t.indice.get(props[t.llave]);
+        const fila = t.indice.get(String(props[t.llave]));
         if (!fila) continue;
         if (t.titulo) html += `<div class="ficha-titulo">${esc(t.titulo)}</div>`;
         for (const [col, etiqueta] of Object.entries(t.campos)) {
