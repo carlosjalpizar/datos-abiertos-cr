@@ -25,6 +25,10 @@ salidas:
     # Opcional, para tablas con una fila por distrito: datos que se agregan a la ficha
     # que muestra el tablero al tocar un distrito.
     # ficha: {llave: "DIST_POL_COD", campos: {COLUMNA: "Etiqueta"}}
+    # Para la ficha de totales (al elegir una provincia, cantón o distrito en los filtros),
+    # cómo se suma cada campo; los que no aparecen no se muestran en el total:
+    #   agregado: {CONTEO: suma, PCT_X: {razon: [NUMERADOR, DENOMINADOR], factor: 100},
+    #              EDAD_PROMEDIO: {ponderado: PESO}}
   # Opcional: un GeoJSON (WGS84) para dibujar en el tablero.
   # - archivo: "salida/puntos_mapa.geojson"
   #   descripcion: "..."

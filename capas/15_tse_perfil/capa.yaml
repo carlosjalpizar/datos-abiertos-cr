@@ -57,7 +57,7 @@ salidas:
   - archivo: "salida/perfil_distrito_electoral.csv"
     descripcion: "Una fila por distrito electoral (2130 con polígono y 49 consulados): sexo, grupos de edad, 40 a 64 años, 65 años o más, naturalizados, nuevo electorado, provincia de inscripción, tipo de distrito, zona INEC, región MIDEPLAN e indicadores en %"
     filas_esperadas: 2179
-    ficha: {llave: "CODELEC", titulo: "Distrito electoral · padrón TSE (setiembre 2026)", campos: {ELECTORES: "Electores", PCT_MUJERES: "Mujeres (%)", PCT_HOMBRES: "Hombres (%)", EDAD_PROMEDIO: "Edad promedio (años)", PCT_40_64: "40 a 64 años (%)", PCT_65_MAS: "65 años o más (%)", PCT_NATURALIZADOS: "Naturalizados (%)", NUEVO_ELECTORADO: "Nuevo electorado", ZONA_INEC: "Zona (INEC)"}}
+    ficha: {llave: "CODELEC", titulo: "Distrito electoral · padrón TSE (setiembre 2026)", campos: {ELECTORES: "Electores", PCT_MUJERES: "Mujeres (%)", PCT_HOMBRES: "Hombres (%)", EDAD_PROMEDIO: "Edad promedio (años)", PCT_40_64: "40 a 64 años (%)", PCT_65_MAS: "65 años o más (%)", PCT_NATURALIZADOS: "Naturalizados (%)", NUEVO_ELECTORADO: "Nuevo electorado", ZONA_INEC: "Zona (INEC)"}, agregado: {ELECTORES: suma, PCT_MUJERES: {razon: [MUJERES, ELECTORES], factor: 100}, PCT_HOMBRES: {razon: [HOMBRES, ELECTORES], factor: 100}, EDAD_PROMEDIO: {ponderado: ELECTORES}, PCT_40_64: {razon: [N_40_64, ELECTORES], factor: 100}, PCT_65_MAS: {razon: [E_65_MAS, ELECTORES], factor: 100}, PCT_NATURALIZADOS: {razon: [NATURALIZADOS, ELECTORES], factor: 100}, NUEVO_ELECTORADO: suma}}
   - archivo: "salida/perfil_distrito_administrativo.csv"
     descripcion: "El mismo perfil sumado por distrito administrativo (492)"
     filas_esperadas: 492

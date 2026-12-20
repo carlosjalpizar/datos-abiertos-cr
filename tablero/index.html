@@ -152,7 +152,7 @@
       try {
         const filas = leerCSV(await (await fetch(a.archivo)).text());
         const indice = new Map(filas.map((f) => [f[a.ficha.llave], f]));
-        fichas.push({ llave: a.ficha.llave, titulo: a.ficha.titulo, campos: a.ficha.campos, indice });
+        fichas.push({ llave: a.ficha.llave, titulo: a.ficha.titulo, campos: a.ficha.campos, agregado: a.ficha.agregado, indice });
       } catch (e) { /* si una tabla no carga, la ficha muestra lo demás */ }
     }
   }
@@ -208,16 +208,47 @@
       }
       return html;
     };
-    let popup = null;
-    const abrirFicha = (lngLat, props) => {
-      if (popup) popup.remove();
-      popup = new maplibregl.Popup({ closeButton: true }).setLngLat(lngLat).setHTML(fichaHTML(props)).addTo(mapa);
+    // Ficha de totales para un conjunto de distritos electorales (provincia, cantón o distrito).
+    // Cada capa indica en capa.yaml (ficha.agregado) cómo se suma cada campo.
+    const fichaTotalHTML = (encabezado, lista) => {
+      let html = encabezado.map((x) => `<div>${esc(x)}</div>`).join("");
+      html += `<div><small>Total de ${lista.length.toLocaleString("es-CR")} ${lista.length === 1 ? "distrito electoral" : "distritos electorales"}</small></div>`;
+      const num = (f, c) => { const v = parseFloat(f[c]); return isNaN(v) ? 0 : v; };
+      for (const t of fichas) {
+        if (!t.agregado) continue;
+        const claves = [...new Set(lista.map((p) => p[t.llave]).filter(Boolean))];
+        const filas = claves.map((k) => t.indice.get(k)).filter(Boolean);
+        if (!filas.length) continue;
+        const S = (c) => filas.reduce((a, f) => a + num(f, c), 0);
+        const uno = filas.length === 1;
+        const nivel = t.llave === "CODELEC" ? (uno ? "distrito electoral" : "distritos electorales") : (uno ? "distrito administrativo" : "distritos administrativos");
+        const tema = (t.titulo || "").replace(/^Distrito (electoral|administrativo) · /, "");
+        html += `<div class="ficha-titulo">Total · ${esc(tema)} <small>(${filas.length} ${nivel})</small></div>`;
+        for (const [col, etiqueta] of Object.entries(t.campos)) {
+          const r = t.agregado[col];
+          if (!r) continue;
+          let v = null;
+          if (r === "suma") v = S(col);
+          else if (r.razon) { const d = S(r.razon[1]); v = d > 0 ? (S(r.razon[0]) / d) * (r.factor || 1) : null; }
+          else if (r.ponderado) { const w = S(r.ponderado); v = w > 0 ? filas.reduce((a, f) => a + num(f, col) * num(f, r.ponderado), 0) / w : null; }
+          if (v !== null) html += `<div><small>${esc(etiqueta)}:</small> <strong>${esc(numero(String(Math.round(v * 10) / 10)))}</strong></div>`;
+        }
+      }
+      return html;
     };
+    let popup = null;
+    const abrirHTML = (lngLat, html) => {
+      if (popup) popup.remove();
+      popup = new maplibregl.Popup({ closeButton: true, maxWidth: "320px" }).setLngLat(lngLat).setHTML(html).addTo(mapa);
+    };
+    const abrirFicha = (lngLat, props) => abrirHTML(lngLat, fichaHTML(props));
     mapa.on("click", (e) => {
       const f = mapa.queryRenderedFeatures(e.point, { layers: clicables })[0];
       if (f) abrirFicha(e.lngLat, f.properties);
     });
-    prepararFiltros(archivos.find((a) => a.mapa.estilo === "relleno"), abrirFicha, () => { if (popup) popup.remove(); });
+    prepararFiltros(archivos.find((a) => a.mapa.estilo === "relleno"), abrirFicha,
+      (lngLat, encabezado, lista) => abrirHTML(lngLat, fichaTotalHTML(encabezado, lista)),
+      () => { if (popup) popup.remove(); });
     for (const l of clicables) {
       mapa.on("mouseenter", l, () => (mapa.getCanvas().style.cursor = "pointer"));
       mapa.on("mouseleave", l, () => (mapa.getCanvas().style.cursor = ""));
@@ -232,7 +263,7 @@
     { id: "f-elec", campo: "CODELEC_NOMBRE", todos: "Todos los distritos electorales" },
   ];
   const ordenar = (a, b) => a.localeCompare(b, "es", { numeric: true });
-  async function prepararFiltros(base, abrirFicha, cerrarFicha) {
+  async function prepararFiltros(base, abrirFicha, abrirTotal, cerrarFicha) {
     if (!base) return;
     let datos;
     try { datos = await (await fetch(base.archivo)).json(); } catch (e) { return; }
@@ -280,8 +311,12 @@
       mapa.setFilter("seleccion", ["==", ["get", niveles[ultimo].campo], v[ultimo]]);
       const b = lista.reduce((a, e) => [Math.min(a[0], e.b[0]), Math.min(a[1], e.b[1]), Math.max(a[2], e.b[2]), Math.max(a[3], e.b[3])], [180, 90, -180, -90]);
       mapa.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 40, maxZoom: 15, duration: 600 });
+      const centro = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
       if (niveles[ultimo].campo === "CODELEC_NOMBRE" && lista[0]) {
-        mapa.once("moveend", () => abrirFicha([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], lista[0].p));
+        mapa.once("moveend", () => abrirFicha(centro, lista[0].p));
+      } else {
+        // Provincia, cantón o distrito: ficha con los totales del área elegida.
+        mapa.once("moveend", () => abrirTotal(centro, v.slice(0, ultimo + 1), lista.map((e) => e.p)));
       }
     };
     sel.forEach((s, i) => { llenar(i); s.addEventListener("change", () => aplicar(i)); });
