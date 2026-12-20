@@ -138,9 +138,6 @@ def ccss(dist):
             "UBICACION", "DISTRITO_CERCANO", "DISTANCIA_M", "LAT", "LON", "VERSION_CCSS"]
     s = s.sort_values("ID_SEDE_CCSS")[cols]
     s.to_csv(SALIDA / "sedes_salud_ccss.csv", index=False, encoding="utf-8")
-    mapa(s, "sedes_salud_ccss_mapa.geojson",
-         {"NOMBRE": "NOMBRE", "TIPO_CENTRO": "CATEGORIA", "DISTRITO_NOMBRE": "DISTRITO_NOMBRE"})
-
     e = leer_geojson("CCSS_ebais_conformados.geojson.gz")
     e = ubicar(e, dist)
     e = e.rename(columns={"Cod_EBAIS": "COD_EBAIS", "EBAIS_Conf": "EBAIS", "Cod_Sede": "COD_SEDE",
@@ -152,6 +149,17 @@ def ccss(dist):
             "RED_CCSS", *CAMPOS_DIST, "CODELEC", "CODELEC_NOMBRE", "UBICACION", "DISTRITO_CERCANO", "DISTANCIA_M", "LAT", "LON", "VERSION_CCSS"]
     e = e.sort_values("COD_EBAIS")[cols]
     e.to_csv(SALIDA / "ebais_ccss.csv", index=False, encoding="utf-8")
+
+    # Puntos de las sedes para el mapa, con sus datos y los EBAIS que funcionan en cada sede.
+    eb = e.groupby("COD_SEDE").agg(N_EBAIS=("COD_EBAIS", "count"),
+                                   EBAIS_SEDE=("EBAIS", lambda x: "; ".join(sorted(x.dropna()))))
+    s2 = s.merge(eb, on="COD_SEDE", how="left")
+    s2["N_EBAIS"] = s2.N_EBAIS.fillna(0).astype(int)
+    mapa(s2, "sedes_salud_ccss_mapa.geojson",
+         {"NOMBRE": "NOMBRE", "TIPO_CENTRO": "CATEGORIA", "PROVINCIA_NOMBRE": "PROVINCIA_NOMBRE", "CANTON_NOMBRE": "CANTON_NOMBRE", "DISTRITO_NOMBRE": "DISTRITO_NOMBRE", "CODELEC_NOMBRE": "CODELEC_NOMBRE",
+          "CLASIFICACION": "CLASIFICACION", "DEPENDENCIA": "DEPENDENCIA", "REGION_CCSS": "REGION_CCSS",
+          "AREA_SALUD": "AREA_SALUD", "DIRECCION": "DIRECCION", "TELEFONO": "TELEFONO", "ESTADO": "ESTADO",
+          "N_EBAIS": "N_EBAIS", "EBAIS_SEDE": "EBAIS_SEDE"})
     return s, e
 
 
@@ -177,7 +185,9 @@ def mep(dist):
     m = m.sort_values(["DEPENDENCIA", "CODSABER", "NOMBRE"])[cols]
     m.to_csv(SALIDA / "centros_educativos_mep.csv", index=False, encoding="utf-8")
     mapa(m, "centros_educativos_mep_mapa.geojson",
-         {"NOMBRE": "NOMBRE", "TIPO_CENTRO": "DEPENDENCIA", "DISTRITO_NOMBRE": "DISTRITO_NOMBRE"})
+         {"NOMBRE": "NOMBRE", "TIPO_CENTRO": "DEPENDENCIA", "PROVINCIA_NOMBRE": "PROVINCIA_NOMBRE", "CANTON_NOMBRE": "CANTON_NOMBRE", "DISTRITO_NOMBRE": "DISTRITO_NOMBRE", "CODELEC_NOMBRE": "CODELEC_NOMBRE",
+          "CODSABER": "CODSABER", "CODPRES": "CODPRES", "DIRECCION_REGIONAL": "DIRECCION_REGIONAL",
+          "CIRCUITO": "CIRCUITO", "POBLADO": "POBLADO"})
     return m
 
 
@@ -210,8 +220,10 @@ def osm(dist):
     g.to_csv(SALIDA / "lugares_culto_osm.csv", index=False, encoding="utf-8")
     g2 = g.assign(TIPO=g["CATOLICO"].map({"S": "Católico", "N": "Otro"}),
                   NOMBRE2=g["NOMBRE"].fillna("(sin nombre en OSM)"))
+    g2["ENLACE_OSM"] = "https://www.openstreetmap.org/" + g2["OSM_ID"]
     mapa(g2, "lugares_culto_osm_mapa.geojson",
-         {"NOMBRE": "NOMBRE2", "TIPO_CENTRO": "TIPO", "DISTRITO_NOMBRE": "DISTRITO_NOMBRE"})
+         {"NOMBRE": "NOMBRE2", "TIPO_CENTRO": "TIPO", "PROVINCIA_NOMBRE": "PROVINCIA_NOMBRE", "CANTON_NOMBRE": "CANTON_NOMBRE", "DISTRITO_NOMBRE": "DISTRITO_NOMBRE", "CODELEC_NOMBRE": "CODELEC_NOMBRE",
+          "RELIGION": "RELIGION", "DENOMINACION": "DENOMINACION", "OSM_ID": "OSM_ID", "ENLACE_OSM": "ENLACE_OSM"})
     return g
 
 
