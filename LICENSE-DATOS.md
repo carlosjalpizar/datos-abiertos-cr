@@ -4,7 +4,7 @@
 
 Las tablas, clasificaciones, ubicaciones corregidas, estimaciones y cruces que produce este proyecto se publican bajo la licencia **Creative Commons Atribución 4.0 Internacional (CC BY 4.0)**: https://creativecommons.org/licenses/by/4.0/deed.es
 
-Al reutilizarlos, cite: *Datos abiertos del Registro de Establecimientos Farmacéuticos de Costa Rica*, con el enlace a este repositorio y la fecha de corte de los datos.
+Al reutilizarlos, cite: *Datos abiertos de Costa Rica*, con el enlace a este repositorio y la fecha de corte de los datos.
 
 Los datos elaborados por este proyecto son **estimaciones o clasificaciones propias, no datos oficiales**. Cuando se derivan de una fuente, esa fuente se cita también.
 
@@ -20,7 +20,6 @@ Cada capa indica en su `capa.yaml` la fuente exacta, la fecha de corte y la atri
 | Instituto Nacional de Estadística y Censos (INEC) | Censo Nacional de Población y Vivienda 2022 | Fuente: INEC, Censo 2022 |
 | Caja Costarricense de Seguro Social (CCSS) | Sedes físicas de salud y EBAIS (servicio de la CCSS en el SNIT) | Fuente: CCSS |
 | Ministerio de Educación Pública (MEP) | Centros educativos públicos y privados (servicio del SIGMEP en el SNIT) | Fuente: MEP, Sistema de Información Geográfica (SIGMEP) |
-| Colegio de Farmacéuticos de Costa Rica | Padrón de establecimientos farmacéuticos | Fuente: Colegio de Farmacéuticos de Costa Rica |
 | OpenStreetMap | Lugares de culto (iglesias y templos) y otros puntos de referencia | © colaboradores de OpenStreetMap, datos disponibles bajo la Open Database License (ODbL) |
 
 ### Contenido del sitio del TSE (CC BY-SA 4.0)

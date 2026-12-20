@@ -2,16 +2,16 @@
 
 ## Propósito
 
-Ofrecer, como datos abiertos, una vista organizada de los establecimientos farmacéuticos de Costa Rica y de su entorno territorial y demográfico. El proyecto no es el registro oficial ni ejerce funciones del Colegio de Farmacéuticos.
+Ofrecer, como datos abiertos, una base organizada de información territorial, demográfica y de servicios de Costa Rica, a partir de fuentes públicas. El proyecto no es fuente oficial ni ejerce funciones de ninguna institución.
 
 ## Responsables
 
 | Rol | Quién | Qué hace |
 |---|---|---|
 | Mantenedor | Carlos Alpízar (@carlosjalpizar) | Aprueba los cambios, publica el tablero y responde consultas. |
-| Institución destinataria | Colegio de Farmacéuticos de Costa Rica | Al aceptar la donación, designa a sus mantenedores y asume las decisiones del proyecto. |
+| Institución destinataria (propuesta) | Colegio de Farmacéuticos de Costa Rica | Si acepta la donación, designa a sus mantenedores y asume las decisiones del proyecto. |
 
-Cuando el Colegio acepte el proyecto, este archivo se actualiza con sus mantenedores y el repositorio se transfiere a la cuenta u organización que el Colegio indique.
+Si el Colegio acepta el proyecto, este archivo se actualiza con sus mantenedores y el repositorio se transfiere a la cuenta u organización que el Colegio indique.
 
 ## Cómo se aprueban los cambios
 

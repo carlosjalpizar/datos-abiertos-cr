@@ -1,12 +1,12 @@
 # Publicación pública del tablero (GitHub Pages).
 # Cada publicación es una lista de capas. Para una edición con otras capas,
-# crear otro archivo en esta carpeta (las ediciones privadas viven en otro repositorio).
+# crear otro archivo en esta carpeta (las ediciones privadas viven fuera de este repositorio).
 id: publica
-titulo: "Datos abiertos del Registro de Establecimientos Farmacéuticos de Costa Rica"
-descripcion: "Establecimientos farmacéuticos de Costa Rica y su entorno territorial y demográfico."
+titulo: "Datos abiertos de Costa Rica"
+descripcion: "Información territorial, demográfica y de servicios de Costa Rica, a partir de fuentes públicas."
 aviso: >
-  Información no oficial, elaborada a partir de fuentes públicas. No es el registro oficial
-  del Colegio de Farmacéuticos de Costa Rica ni sustituye sus funciones.
+  Información no oficial, elaborada a partir de fuentes públicas. Los datos oficiales son los
+  que publica cada institución.
 capas:      # se agregan a medida que se validan
   - 00_geografia
   - 10_tse

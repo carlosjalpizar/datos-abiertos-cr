@@ -1,8 +1,10 @@
-# Datos abiertos del Registro de Establecimientos Farmacéuticos de Costa Rica
+# Datos abiertos de Costa Rica
 
-Este repositorio reúne y organiza información pública sobre los establecimientos farmacéuticos de Costa Rica y su entorno territorial y demográfico. Se basa en el padrón de establecimientos que publica el Colegio de Farmacéuticos de Costa Rica, pero **no es el registro oficial** ni sustituye sus funciones. Para cualquier trámite o dato oficial, consulte al Colegio.
+Este repositorio reúne y organiza información pública de Costa Rica: división territorial, distritos electorales, electorado, población y vivienda, y servicios de referencia (salud, educación y lugares de culto). Todo sale de fuentes públicas y se une a nivel de distrito electoral.
 
-El proyecto se construye para ser donado al Colegio de Farmacéuticos de Costa Rica, de forma que pueda mantenerlo, ampliarlo y usarlo.
+Es **información no oficial**: los datos oficiales son los que publica cada institución (TSE, INEC, CCSS, MEP), y para cualquier trámite o dato oficial hay que consultarla. El proyecto no es una herramienta de fiscalización.
+
+Sirve como base territorial y demográfica para otros trabajos. Las capas con datos de uso restringido (por ejemplo, de establecimientos o de empresas) no forman parte de este repositorio: se agregan solo en ediciones privadas, fuera de él.
 
 ## Qué contiene
 
@@ -15,9 +17,7 @@ La información está organizada en **capas**, de la más estable en el tiempo a
 | `15_tse_perfil` | Electores por distrito electoral según sexo, edad, lugar de nacimiento y nuevo electorado (solo conteos agregados; CC BY-SA 4.0) | Con cada informe del padrón del TSE | **Validada (v1.1)** |
 | `20_censo` | Población y viviendas 2022 del INEC (estimación oficial), por distrito | Cada censo | **Validada (v1.0)** |
 | `30_servicios` | Puntos de referencia: sedes de salud y EBAIS de la CCSS, centros educativos del MEP y lugares de culto de OpenStreetMap, por distrito y distrito electoral | Varias veces al año | **Validada (v1.2)** |
-| `40_colfar` | Establecimientos farmacéuticos según el padrón publicado por el Colegio | Cada mes | Pendiente |
 | `50_estimaciones_territoriales` | **Estimación propia:** población y viviendas 2022 del INEC repartidas por distrito electoral según sus electores | Cuando cambian el censo o el padrón | **Validada (v1.0)** |
-| `60_estimaciones_farmacias` | Clasificación y ubicación revisadas, mercado estimado (con su metodología) y regentes necesarios | Cuando cambian las capas anteriores | Pendiente |
 
 ## Cómo está organizado
 
@@ -38,7 +38,7 @@ docs/                 metodología y notas
 
 ## Cómo se actualiza
 
-1. Reemplazar el archivo de `fuente/` de la capa (por ejemplo, el padrón mensual del Colegio).
+1. Reemplazar el archivo de `fuente/` de la capa (por ejemplo, un padrón electoral o un censo nuevo).
 2. Correr `python capas/NN_nombre/procesar.py`.
 3. Correr `python herramientas/validar_todo.py`. Si algo no cuadra, la validación lo dice.
 4. Proponer el cambio con un *pull request*. Al aprobarlo, el tablero se vuelve a publicar solo.
@@ -57,8 +57,8 @@ El tablero público se publica con GitHub Pages a partir de [`publicaciones/publ
 
 ## Qué no incluye
 
-- Datos de personas: del padrón electoral solo se publican totales por distrito; de los propietarios de farmacias, solo las cédulas jurídicas.
-- Datos comerciales con licencia o internos de empresas.
+- Datos de personas: del padrón electoral solo se publican totales y conteos agregados por distrito.
+- Datos con licencia de uso restringido, comerciales o internos de empresas.
 
 ## Gobernanza
 
