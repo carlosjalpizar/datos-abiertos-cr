@@ -24,10 +24,16 @@
   .leyenda { display:flex; align-items:center; gap:6px; margin-top:4px; font-size:13px; cursor:pointer; }
   .leyenda .punto { width:10px; height:10px; border-radius:50%; border:1px solid #fff; box-shadow:0 0 0 1px #999; flex:none; }
   .leyenda em { color:var(--suave); font-style:normal; font-size:12px; }
-  #mapa { width:100%; height:100%; }
+  .columna-mapa { display:flex; flex-direction:column; min-height:0; }
+  .filtros { display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap:10px; align-items:end; padding:10px 14px; background:#fff; border-bottom:1px solid var(--borde); }
+  .filtros label { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--suave); min-width:0; }
+  .filtros select { font:inherit; font-size:14px; color:var(--texto); padding:6px 8px; border:1px solid var(--borde); border-radius:6px; background:#fff; min-width:0; }
+  .filtros select:disabled { background:#f2f3f4; color:#9aa0a6; }
+  .filtros button { font:inherit; font-size:13px; padding:7px 10px; border:1px solid var(--borde); border-radius:6px; background:#fff; cursor:pointer; }
+  #mapa { width:100%; flex:1; min-height:0; }
   footer { font-size:12px; color:var(--suave); padding:10px 0 0; }
   a { color:var(--acento); }
-  @media (max-width: 760px) { main { grid-template-columns: 1fr; grid-template-rows: auto 60vh; height:auto; } aside { border-right:0; border-bottom:1px solid var(--borde); } }
+  @media (max-width: 760px) { .filtros { grid-template-columns: 1fr 1fr; } main { grid-template-columns: 1fr; grid-template-rows: auto 70vh; height:auto; } aside { border-right:0; border-bottom:1px solid var(--borde); } }
 </style>
 </head>
 <body>
@@ -46,7 +52,16 @@
       <br><a href="https://github.com/carlosjalpizar/registro-establecimientos-farmaceuticos-cr">Repositorio del proyecto</a>
     </footer>
   </aside>
-  <div id="mapa" role="region" aria-label="Mapa de Costa Rica"></div>
+  <div class="columna-mapa">
+    <div class="filtros" id="filtros" hidden>
+      <label>Provincia <select id="f-prov"><option value="">Todas las provincias</option></select></label>
+      <label>Cantón <select id="f-cant" disabled><option value="">Todos los cantones</option></select></label>
+      <label>Distrito <select id="f-dist" disabled><option value="">Todos los distritos</option></select></label>
+      <label>Distrito electoral <select id="f-elec" disabled><option value="">Todos los distritos electorales</option></select></label>
+      <button type="button" id="f-limpiar">Ver todo el país</button>
+    </div>
+    <div id="mapa" role="region" aria-label="Mapa de Costa Rica"></div>
+  </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
@@ -180,26 +195,99 @@
     // Al tocar un distrito (u otro elemento) se muestran sus nombres y código.
     // De lo general a lo particular: provincia, cantón, distrito y distrito electoral.
     const campos = ["NOMBRE", "TIPO_CENTRO", "PROVINCIA_NOMBRE", "CANTON_NOMBRE", "DISTRITO_NOMBRE", "CODELEC_NOMBRE"];
-    mapa.on("click", (e) => {
-      const f = mapa.queryRenderedFeatures(e.point, { layers: clicables })[0];
-      if (!f) return;
-      const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-      let html = campos.filter((c) => f.properties[c]).map((c) => `<div>${esc(f.properties[c])}</div>`).join("");
+    const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const fichaHTML = (props) => {
+      let html = campos.filter((c) => props[c]).map((c) => `<div>${esc(props[c])}</div>`).join("");
       for (const t of fichas) {
-        const fila = t.indice.get(f.properties[t.llave]);
+        const fila = t.indice.get(props[t.llave]);
         if (!fila) continue;
         if (t.titulo) html += `<div class="ficha-titulo">${esc(t.titulo)}</div>`;
         for (const [col, etiqueta] of Object.entries(t.campos)) {
           if (fila[col] !== undefined && fila[col] !== "") html += `<div><small>${esc(etiqueta)}:</small> <strong>${esc(numero(fila[col]))}</strong></div>`;
         }
       }
-      new maplibregl.Popup({ closeButton: true }).setLngLat(e.lngLat).setHTML(html).addTo(mapa);
+      return html;
+    };
+    let popup = null;
+    const abrirFicha = (lngLat, props) => {
+      if (popup) popup.remove();
+      popup = new maplibregl.Popup({ closeButton: true }).setLngLat(lngLat).setHTML(fichaHTML(props)).addTo(mapa);
+    };
+    mapa.on("click", (e) => {
+      const f = mapa.queryRenderedFeatures(e.point, { layers: clicables })[0];
+      if (f) abrirFicha(e.lngLat, f.properties);
     });
+    prepararFiltros(archivos.find((a) => a.mapa.estilo === "relleno"), abrirFicha, () => { if (popup) popup.remove(); });
     for (const l of clicables) {
       mapa.on("mouseenter", l, () => (mapa.getCanvas().style.cursor = "pointer"));
       mapa.on("mouseleave", l, () => (mapa.getCanvas().style.cursor = ""));
     }
   };
+  // Filtros de la parte superior: provincia → cantón → distrito → distrito electoral.
+  // Se arman con las propiedades de la capa base del mapa (la primera con estilo "relleno").
+  const NIVELES = [
+    { id: "f-prov", campo: "PROVINCIA_NOMBRE", todos: "Todas las provincias" },
+    { id: "f-cant", campo: "CANTON_NOMBRE", todos: "Todos los cantones" },
+    { id: "f-dist", campo: "DISTRITO_NOMBRE", todos: "Todos los distritos" },
+    { id: "f-elec", campo: "CODELEC_NOMBRE", todos: "Todos los distritos electorales" },
+  ];
+  const ordenar = (a, b) => a.localeCompare(b, "es", { numeric: true });
+  async function prepararFiltros(base, abrirFicha, cerrarFicha) {
+    if (!base) return;
+    let datos;
+    try { datos = await (await fetch(base.archivo)).json(); } catch (e) { return; }
+    const elementos = datos.features.map((f) => {
+      let b = [180, 90, -180, -90];
+      const recorrer = (c) => {
+        if (typeof c[0] === "number") { b = [Math.min(b[0], c[0]), Math.min(b[1], c[1]), Math.max(b[2], c[0]), Math.max(b[3], c[1])]; }
+        else c.forEach(recorrer);
+      };
+      recorrer(f.geometry.coordinates);
+      return { p: f.properties, b };
+    });
+    const niveles = NIVELES.filter((n) => elementos.some((e) => e.p[n.campo]));
+    if (niveles.length === 0) return;
+    const sel = niveles.map((n) => document.getElementById(n.id));
+    NIVELES.forEach((n) => { if (!niveles.includes(n)) document.getElementById(n.id).closest("label").remove(); });
+    document.getElementById("filtros").hidden = false;
+    mapa.resize();
+    mapa.addLayer({ id: "seleccion", type: "line", source: base.capa.id + "-" + archivos.indexOf(base),
+      paint: { "line-color": "#d62728", "line-width": 2.5 }, filter: ["==", ["get", "CODELEC"], "__ninguno__"] });
+
+    const elegidos = () => sel.map((s) => s.value);
+    const coinciden = (hasta) => {
+      const v = elegidos();
+      return elementos.filter((e) => niveles.every((n, i) => i > hasta || !v[i] || e.p[n.campo] === v[i]));
+    };
+    const llenar = (i) => {
+      const s = sel[i];
+      const valores = [...new Set(coinciden(i - 1).map((e) => e.p[niveles[i].campo]).filter(Boolean))].sort(ordenar);
+      s.innerHTML = `<option value="">${niveles[i].todos}</option>` + valores.map((v) => `<option></option>`).join("");
+      valores.forEach((v, k) => { s.options[k + 1].value = v; s.options[k + 1].textContent = v; });
+      s.disabled = i > 0 && !sel[i - 1].value;
+    };
+    const aplicar = (nivel) => {
+      for (let i = nivel + 1; i < sel.length; i++) { sel[i].value = ""; llenar(i); }
+      const v = elegidos();
+      const ultimo = v.reduce((u, x, i) => (x ? i : u), -1);
+      cerrarFicha();
+      if (ultimo < 0) {
+        mapa.setFilter("seleccion", ["==", ["get", "CODELEC"], "__ninguno__"]);
+        mapa.fitBounds([[-86.0, 8.0], [-82.5, 11.25]], { padding: 20 });
+        return;
+      }
+      const lista = coinciden(sel.length);
+      mapa.setFilter("seleccion", ["==", ["get", niveles[ultimo].campo], v[ultimo]]);
+      const b = lista.reduce((a, e) => [Math.min(a[0], e.b[0]), Math.min(a[1], e.b[1]), Math.max(a[2], e.b[2]), Math.max(a[3], e.b[3])], [180, 90, -180, -90]);
+      mapa.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 40, maxZoom: 15, duration: 600 });
+      if (niveles[ultimo].campo === "CODELEC_NOMBRE" && lista[0]) {
+        mapa.once("moveend", () => abrirFicha([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], lista[0].p));
+      }
+    };
+    sel.forEach((s, i) => { llenar(i); s.addEventListener("change", () => aplicar(i)); });
+    document.getElementById("f-limpiar").addEventListener("click", () => { sel[0].value = ""; aplicar(0); llenar(0); });
+  }
+
   // Las tablas de fichas se cargan antes; el mapa puede haber terminado de cargar en ese tiempo.
   if (mapaListo) iniciar(); else mapa.once("load", iniciar);
 })();
