@@ -202,8 +202,22 @@
     // De lo general a lo particular: provincia, cantón, distrito y distrito electoral.
     const campos = ["NOMBRE", "TIPO_CENTRO", "PROVINCIA_NOMBRE", "CANTON_NOMBRE", "DISTRITO_NOMBRE", "CODELEC_NOMBRE"];
     const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-    const fichaHTML = (props) => {
+    // Datos propios de cada punto (capa.yaml → salidas[].mapa.campos), por ejemplo la dirección de una sede.
+    const camposPorCapa = new Map();
+    archivos.forEach((a, i) => { if (a.mapa.campos) camposPorCapa.set(`${a.capa.id}-${i}-puntos`, a.mapa.campos); });
+    const fichaHTML = (props, capaId) => {
       let html = campos.filter((c) => props[c]).map((c) => `<div>${esc(props[c])}</div>`).join("");
+      const extra = camposPorCapa.get(capaId);
+      if (extra) {
+        html += `<div class="ficha-titulo">Datos del sitio</div>`;
+        for (const [col, etiqueta] of Object.entries(extra)) {
+          const v = props[col];
+          if (v === undefined || v === null || v === "" || v === "-") continue;
+          html += /^https?:\/\//.test(v)
+            ? `<div><a href="${esc(v)}" target="_blank" rel="noopener">${esc(etiqueta)}</a></div>`
+            : `<div><small>${esc(etiqueta)}:</small> <strong>${esc(String(v))}</strong></div>`;  // sin formato: son códigos y textos
+        }
+      }
       for (const t of fichas) {
         const fila = t.indice.get(props[t.llave]);
         if (!fila) continue;
@@ -255,10 +269,10 @@
       if (marca) marca.remove();
       marca = lngLat ? new maplibregl.Marker({ color: "#d62728", scale: 0.7 }).setLngLat(lngLat).addTo(mapa) : null;
     };
-    const abrirFicha = (lngLat, props) => abrirHTML(lngLat, fichaHTML(props));
+    const abrirFicha = (lngLat, props, capaId) => abrirHTML(lngLat, fichaHTML(props, capaId));
     mapa.on("click", (e) => {
       const f = mapa.queryRenderedFeatures(e.point, { layers: clicables })[0];
-      if (f) abrirFicha(e.lngLat, f.properties);
+      if (f) abrirFicha(e.lngLat, f.properties, f.layer.id);
     });
     prepararFiltros(archivos.find((a) => a.mapa.estilo === "relleno"), abrirFicha,
       (lngLat, encabezado, lista) => abrirHTML(lngLat, fichaTotalHTML(encabezado, lista)),

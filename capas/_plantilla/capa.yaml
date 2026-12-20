@@ -35,7 +35,9 @@ salidas:
   #   mapa: {estilo: "puntos", color: "#1f77b4", orden: 20, minzoom: 10, etiqueta: "Nombre corto"}
   #   # estilo: relleno | borde | puntos; minzoom: desde qué acercamiento se dibuja;
   #   # etiqueta: texto de la leyenda (puntos). Propiedades que muestra la ficha:
-  #   # NOMBRE, TIPO_CENTRO, DISTRITO_NOMBRE, CANTON_NOMBRE, PROVINCIA_NOMBRE.
+  #   # NOMBRE, TIPO_CENTRO, PROVINCIA_NOMBRE, CANTON_NOMBRE, DISTRITO_NOMBRE, CODELEC_NOMBRE.
+  #   # Para puntos: campos: {PROPIEDAD: "Etiqueta"} agrega a la ficha los datos del sitio
+  #   # (un valor que empieza con http se muestra como enlace).
   #   # publicar: false  → el archivo queda en el repositorio pero no se copia al tablero.
 responsable: "@usuario-github"
 notas: >

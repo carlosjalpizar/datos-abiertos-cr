@@ -10,7 +10,7 @@ Cada carpeta `NN_nombre/` es una capa. El número indica el orden de construcci�
 | `10_tse` | Validada (v1.0); falta agregar los poblados del Decreto 9-2025 |
 | `15_tse_perfil` | Validada (v1.1) |
 | `20_censo` | Validada (v1.0) |
-| `30_servicios` | Validada (v1.1) |
+| `30_servicios` | Validada (v1.2) |
 | `40_colfar` | Pendiente (fase 6) |
 | `50_estimaciones_territoriales` | Validada (v1.0), estimación propia |
 | `60_estimaciones_farmacias` | Pendiente (fase 7) |

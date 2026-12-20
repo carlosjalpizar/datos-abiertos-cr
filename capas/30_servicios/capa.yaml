@@ -5,7 +5,7 @@ descripcion: >
   de la CCSS, centros educativos públicos y privados del MEP, y lugares de culto de
   OpenStreetMap (en Costa Rica las direcciones suelen darse desde la iglesia o la escuela).
   Cada punto lleva el distrito administrativo y el distrito electoral donde cae, y hay un conteo por distrito y por distrito electoral.
-version: "1.1"
+version: "1.2"
 estado: "validada"
 tipo: "oficial"   # CCSS y MEP son oficiales; los lugares de culto vienen de OSM (abierto, colaborativo)
 frecuencia: "CCSS y MEP: cuando actualicen sus servicios (varias veces al año); OSM: cuando se quiera"
@@ -93,13 +93,13 @@ salidas:
     ficha: {llave: "CODELEC", titulo: "Distrito electoral · servicios", campos: {EBAIS: "EBAIS (CCSS)", HOSPITALES_CCSS: "Hospitales (CCSS)", CENTROS_EDUCATIVOS_PUBLICOS: "Centros educativos públicos (MEP)", CENTROS_EDUCATIVOS_PRIVADOS: "Centros educativos privados (MEP)", TEMPLOS_CATOLICOS: "Templos católicos (OSM)", LUGARES_CULTO: "Lugares de culto (OSM)"}, agregado: {EBAIS: suma, HOSPITALES_CCSS: suma, CENTROS_EDUCATIVOS_PUBLICOS: suma, CENTROS_EDUCATIVOS_PRIVADOS: suma, TEMPLOS_CATOLICOS: suma, LUGARES_CULTO: suma}}
   - archivo: "salida/sedes_salud_ccss_mapa.geojson"
     descripcion: "Sedes físicas de salud de la CCSS como puntos, para el mapa"
-    mapa: {estilo: "puntos", color: "#d62728", orden: 11, minzoom: 8, etiqueta: "Sedes de salud (CCSS)"}
+    mapa: {estilo: "puntos", color: "#d62728", orden: 11, minzoom: 8, etiqueta: "Sedes de salud (CCSS)", campos: {CLASIFICACION: "Clasificación", DEPENDENCIA: "Dependencia", REGION_CCSS: "Región (CCSS)", AREA_SALUD: "Área de salud", DIRECCION: "Dirección", TELEFONO: "Teléfono", ESTADO: "Estado del dato (CCSS)", N_EBAIS: "EBAIS en la sede", EBAIS_SEDE: "EBAIS"}}
   - archivo: "salida/centros_educativos_mep_mapa.geojson"
     descripcion: "Centros educativos del MEP como puntos, para el mapa"
-    mapa: {estilo: "puntos", color: "#1f77b4", orden: 12, minzoom: 10, etiqueta: "Centros educativos (MEP)"}
+    mapa: {estilo: "puntos", color: "#1f77b4", orden: 12, minzoom: 10, etiqueta: "Centros educativos (MEP)", campos: {CODSABER: "Código SABER", CODPRES: "Código presupuestario", DIRECCION_REGIONAL: "Dirección regional", CIRCUITO: "Circuito", POBLADO: "Poblado"}}
   - archivo: "salida/lugares_culto_osm_mapa.geojson"
     descripcion: "Lugares de culto de OpenStreetMap como puntos, para el mapa (© colaboradores de OpenStreetMap, ODbL)"
-    mapa: {estilo: "puntos", color: "#8c564b", orden: 13, minzoom: 10, etiqueta: "Lugares de culto (OSM)"}
+    mapa: {estilo: "puntos", color: "#8c564b", orden: 13, minzoom: 10, etiqueta: "Lugares de culto (OSM)", campos: {RELIGION: "Religión (OSM)", DENOMINACION: "Denominación (OSM)", ENLACE_OSM: "Ver en OpenStreetMap"}}
 responsable: "@carlosjalpizar"
 notas: >
   El distrito de cada punto se asigna por su ubicación con la geometría precisa de
