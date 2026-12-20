@@ -44,19 +44,19 @@ salidas:
     filas_esperadas: 2130
   - archivo: "salida/distritos_electorales_mapa.geojson"
     descripcion: "Distritos electorales simplificados, SOLO PARA VISUALIZACIÓN (unidad base del mapa desde la fase 5)"
-    mapa: {estilo: "relleno", color: "#0b6e4f", grosor: 0.3, orden: 1}
+    mapa: {estilo: "relleno", color: "#7b2cbf", color_relleno: "#0b6e4f", grosor: 0.4, orden: 1}
   - archivo: "salida/distritos.geojson.gz"
     descripcion: "Geometría PRECISA de los 492 distritos: unión de los polígonos de la fuente, sin simplificar ni redondear (8 decimales)"
     publicar: false
   - archivo: "salida/distritos_mapa.geojson"
     descripcion: "Distritos simplificados, SOLO PARA VISUALIZACIÓN (a menos de 25 m de la versión precisa)"
-    mapa: {estilo: "borde", color: "#0b6e4f", grosor: 0.9, orden: 2}
+    mapa: {estilo: "borde", color: "#f2c200", grosor: 1.0, orden: 2}
   - archivo: "salida/cantones_mapa.geojson"
     descripcion: "Cantones simplificados, SOLO PARA VISUALIZACIÓN"
-    mapa: {estilo: "borde", color: "#1f2328", grosor: 1.4, orden: 3}
+    mapa: {estilo: "borde", color: "#d62728", grosor: 1.4, orden: 3}
   - archivo: "salida/provincias_mapa.geojson"
     descripcion: "Provincias simplificadas, SOLO PARA VISUALIZACIÓN"
-    mapa: {estilo: "borde", color: "#1f2328", grosor: 2.4, orden: 4}
+    mapa: {estilo: "borde", color: "#000000", grosor: 2.4, orden: 4}
 responsable: "@carlosjalpizar"
 notas: >
   AREA_GEOMETRICA_KM2 es el área de la geometría medida en CRTM05; no es el área
