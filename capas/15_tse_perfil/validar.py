@@ -47,6 +47,7 @@ def main() -> None:
     ins = [x for x in p.columns if x.startswith("INSCRITOS_")]
     comprobar((p[ins].sum(axis=1) == p.ELECTORES).all(), "perfil: la provincia de inscripción no suma el total")
     comprobar((p.NATURALIZADOS == p.INSCRITOS_NATURALIZADO).all(), "naturalizados distintos de DIGITO1 = 8")
+    comprobar((p.N_40_64 == p.E_40_49 + p.E_50_59 + p.E_60_64).all(), "N_40_64 no coincide con los grupos de 40 a 64")
     comprobar((p.EDAD_PROMEDIO - p.EDAD_PROMEDIO_TSE).abs().max() < 0.01, "edad promedio distinta de la del informe")
     cat = pd.read_csv(CAPA / "fuente" / "distritos_electorales_tse_pbi.csv.gz")
     cat["CODELEC"] = cat.PCE.astype(int).astype(str).str.zfill(6)

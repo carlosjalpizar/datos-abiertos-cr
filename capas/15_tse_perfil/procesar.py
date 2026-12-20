@@ -94,6 +94,7 @@ def main() -> None:
     p["SUMA_EDADES"] = (se.EDAD * se.ELECTORES).groupby(se.CODELEC).sum()
     for a, b, col in GRUPOS:
         p[col] = se[se.EDAD.between(a, b)].groupby("CODELEC").ELECTORES.sum().reindex(p.index).fillna(0).astype(int)
+    p["N_40_64"] = se[se.EDAD.between(40, 64)].groupby("CODELEC").ELECTORES.sum().reindex(p.index).fillna(0).astype(int)
     p["E_65_MAS"] = se[se.EDAD >= 65].groupby("CODELEC").ELECTORES.sum().reindex(p.index).fillna(0).astype(int)
     p["NATURALIZADOS"] = sl[sl.LUGAR_NACIMIENTO != "COSTA RICA"].groupby("CODELEC").ELECTORES.sum().reindex(p.index).fillna(0).astype(int)
     p["NUEVO_ELECTORADO"] = sn[sn.NUEVO_ELECTORADO == 1].groupby("CODELEC").ELECTORES.sum().reindex(p.index).fillna(0).astype(int)
@@ -108,17 +109,18 @@ def main() -> None:
         x["PCT_MUJERES"] = pct(x.MUJERES, x.ELECTORES)
         x["PCT_HOMBRES"] = pct(x.HOMBRES, x.ELECTORES)
         x["EDAD_PROMEDIO"] = np.where(x.ELECTORES > 0, (x.SUMA_EDADES / x.ELECTORES).round(2), np.nan)
+        x["PCT_40_64"] = pct(x.N_40_64, x.ELECTORES)
         x["PCT_65_MAS"] = pct(x.E_65_MAS, x.ELECTORES)
         x["PCT_NATURALIZADOS"] = pct(x.NATURALIZADOS, x.ELECTORES)
         x["PCT_NUEVO_ELECTORADO"] = pct(x.NUEVO_ELECTORADO, x.ELECTORES)
         return x
 
     perfil = indicadores(perfil)
-    conteos = ["ELECTORES", "HOMBRES", "MUJERES"] + [g[2] for g in GRUPOS] + ["E_65_MAS", "NATURALIZADOS",
+    conteos = ["ELECTORES", "HOMBRES", "MUJERES"] + [g[2] for g in GRUPOS] + ["N_40_64", "E_65_MAS", "NATURALIZADOS",
                "NUEVO_ELECTORADO"] + list(ins.columns)
     for c in conteos:
         perfil[c] = perfil[c].astype(int)
-    indic = ["PCT_MUJERES", "PCT_HOMBRES", "EDAD_PROMEDIO", "PCT_65_MAS", "PCT_NATURALIZADOS", "PCT_NUEVO_ELECTORADO"]
+    indic = ["PCT_MUJERES", "PCT_HOMBRES", "EDAD_PROMEDIO", "PCT_40_64", "PCT_65_MAS", "PCT_NATURALIZADOS", "PCT_NUEVO_ELECTORADO"]
     cols = ["CODELEC", "CODELEC_NOMBRE", "NOMBRE_TSE", "ID_DTE", "DIST_POL_COD", "DISTRITO_NOMBRE", "CANTON_NOMBRE",
             "PROVINCIA_NOMBRE", "TIPO_DISTRITO_TSE", "OBSERVACIONES", "ZONA_INEC", "REGION_MIDEPLAN"] + conteos + indic + ["EDAD_PROMEDIO_TSE"]
     perfil = perfil.sort_values("CODELEC")[cols]

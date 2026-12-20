@@ -178,7 +178,8 @@
       }
     });
     // Al tocar un distrito (u otro elemento) se muestran sus nombres y código.
-    const campos = ["NOMBRE", "TIPO_CENTRO", "CODELEC_NOMBRE", "DISTRITO_NOMBRE", "CANTON_NOMBRE", "PROVINCIA_NOMBRE"];
+    // De lo general a lo particular: provincia, cantón, distrito y distrito electoral.
+    const campos = ["NOMBRE", "TIPO_CENTRO", "PROVINCIA_NOMBRE", "CANTON_NOMBRE", "DISTRITO_NOMBRE", "CODELEC_NOMBRE"];
     mapa.on("click", (e) => {
       const f = mapa.queryRenderedFeatures(e.point, { layers: clicables })[0];
       if (!f) return;
