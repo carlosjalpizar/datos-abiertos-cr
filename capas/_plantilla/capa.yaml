@@ -42,6 +42,8 @@ salidas:
   #   # radio: tamaño de los puntos (3 por omisión).
   #   # color_por: {campo: PROPIEDAD, colores: {valor: "#rrggbb", ...}} → un color por valor
   #   #   (p. ej. por tipo de centro), con su clave en la leyenda; los demás valores usan color.
+  #   # color: color de la línea (o del punto); color_relleno: color del relleno si es distinto
+  #   # (estilo relleno); grosor: ancho de la línea.
 responsable: "@usuario-github"
 notas: >
   Decisiones, advertencias o limitaciones conocidas.

@@ -179,7 +179,7 @@
       mapa.addSource(id, { type: "geojson", data: a.archivo });
       if (m.estilo === "relleno") {
         mapa.addLayer({ id: id + "-relleno", type: "fill", source: id, filter: poligonos,
-          paint: { "fill-color": color, "fill-opacity": ["case", ["boolean", ["feature-state", "sel"], false], 0.35, 0.06] } });
+          paint: { "fill-color": m.color_relleno || color, "fill-opacity": ["case", ["boolean", ["feature-state", "sel"], false], 0.35, 0.06] } });
         clicables.push(id + "-relleno");
       }
       if (m.estilo === "relleno" || m.estilo === "borde") {
@@ -331,7 +331,7 @@
     document.getElementById("filtros").hidden = false;
     mapa.resize();
     mapa.addLayer({ id: "seleccion", type: "line", source: base.capa.id + "-" + archivos.indexOf(base),
-      paint: { "line-color": "#d62728", "line-width": 2.5 }, filter: ["==", ["get", "CODELEC"], "__ninguno__"] });
+      paint: { "line-color": "#00b4d8", "line-width": 3 }, filter: ["==", ["get", "CODELEC"], "__ninguno__"] });
 
     const elegidos = () => sel.map((s) => s.value);
     const coinciden = (hasta) => {
