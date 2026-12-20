@@ -27,3 +27,11 @@ Esa relación la publica el TSE en sus capas del SNIT: cada distrito electoral t
 - `CODELEC = ID_DTE[0:3] + ID_DTE[5:8]`
 
 Al agrupar los 2130 distritos electorales por `DIST_POL_COD` quedan los **492 distritos administrativos** que usan el INEC y la División Territorial Administrativa. Un distrito administrativo puede tener desde 1 hasta 28 distritos electorales. La capa `10_tse` comprueba esta relación en cada actualización.
+
+## Unidad base del mapa (desde la fase 5)
+
+El tablero usa como unidad base los **2130 distritos electorales con polígono** (`CODELEC`), que el TSE publica en su capa de división territorial electoral (`00_geografia/salida/distritos_electorales*.`). Cada distrito electoral pertenece a un solo distrito administrativo (`DIST_POL_COD` = primeros 5 dígitos de `ID_DTE`).
+
+- Los datos que existen por distrito electoral (padrón del TSE, servicios ubicados por coordenadas) se publican a ese nivel.
+- Los que solo existen por distrito administrativo (censo del INEC) se llevan a distrito electoral en una capa de estimación (`50_estimaciones_territoriales`), con su método documentado.
+- Los 49 consulados y los 5 códigos pendientes no tienen polígono: aparecen en las tablas, no en el mapa.

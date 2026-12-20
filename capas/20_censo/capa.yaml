@@ -41,7 +41,7 @@ salidas:
   - archivo: "salida/distritos_censo.csv"
     descripcion: "Datos del INEC en los 492 distritos actuales; los 4 distritos posteriores al censo e Isla del Coco quedan sin datos (ver NOTA)"
     filas_esperadas: 492
-    ficha: {llave: "DIST_POL_COD", campos: {POBLACION: "Población 2022 (INEC)", VIVIENDAS_OCUPADAS: "Viviendas ocupadas", AREA_KM2: "Área oficial (km²)", DENSIDAD_HAB_KM2: "Habitantes por km²", NOTA: "Nota"}}
+    ficha: {llave: "DIST_POL_COD", titulo: "Distrito administrativo · INEC 2022 (oficial)", campos: {POBLACION: "Población 2022 (INEC)", VIVIENDAS_OCUPADAS: "Viviendas ocupadas", AREA_KM2: "Área oficial (km²)", DENSIDAD_HAB_KM2: "Habitantes por km²", NOTA: "Nota"}}
   - archivo: "salida/cantones_censo.csv"
     descripcion: "Suma de los distritos por cantón actual (84)"
     filas_esperadas: 84

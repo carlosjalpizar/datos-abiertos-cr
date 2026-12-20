@@ -4,7 +4,7 @@ descripcion: >
   Las 7 provincias, 84 cantones y 492 distritos administrativos vigentes, con su
   geometría. Se obtienen agrupando por código de distrito administrativo (ID_DTA)
   los 2130 polígonos de distritos electorales que publica el TSE en el SNIT.
-version: "1.0"
+version: "1.1"
 estado: "validada"
 tipo: "oficial"
 frecuencia: "con cada cambio de la división territorial (decreto del TSE)"
@@ -39,21 +39,30 @@ salidas:
   - archivo: "salida/provincias.csv"
     descripcion: "Una fila por provincia"
     filas_esperadas: 7
+  - archivo: "salida/distritos_electorales.csv"
+    descripcion: "Una fila por distrito electoral con polígono: CODELEC, ID_DTE, nombre del TSE, distrito administrativo, área geométrica y punto representativo"
+    filas_esperadas: 2130
+  - archivo: "salida/distritos_electorales_mapa.geojson"
+    descripcion: "Distritos electorales simplificados, SOLO PARA VISUALIZACIÓN (unidad base del mapa desde la fase 5)"
+    mapa: {estilo: "relleno", color: "#0b6e4f", grosor: 0.3, orden: 1}
   - archivo: "salida/distritos.geojson.gz"
     descripcion: "Geometría PRECISA de los 492 distritos: unión de los polígonos de la fuente, sin simplificar ni redondear (8 decimales)"
     publicar: false
   - archivo: "salida/distritos_mapa.geojson"
     descripcion: "Distritos simplificados, SOLO PARA VISUALIZACIÓN (a menos de 25 m de la versión precisa)"
-    mapa: {estilo: "relleno", color: "#0b6e4f", grosor: 0.4, orden: 1}
+    mapa: {estilo: "borde", color: "#0b6e4f", grosor: 0.9, orden: 2}
   - archivo: "salida/cantones_mapa.geojson"
     descripcion: "Cantones simplificados, SOLO PARA VISUALIZACIÓN"
-    mapa: {estilo: "borde", color: "#1f2328", grosor: 1.0, orden: 2}
+    mapa: {estilo: "borde", color: "#1f2328", grosor: 1.4, orden: 3}
   - archivo: "salida/provincias_mapa.geojson"
     descripcion: "Provincias simplificadas, SOLO PARA VISUALIZACIÓN"
-    mapa: {estilo: "borde", color: "#1f2328", grosor: 2.2, orden: 3}
+    mapa: {estilo: "borde", color: "#1f2328", grosor: 2.4, orden: 4}
 responsable: "@carlosjalpizar"
 notas: >
   AREA_GEOMETRICA_KM2 es el área de la geometría medida en CRTM05; no es el área
   oficial del INEC, que se publicará en la capa 20_censo. Para cálculos (por ejemplo,
   en qué distrito cae un punto) usar siempre distritos.geojson.gz, no las versiones
-  _mapa. La Isla del Coco (60110) está incluida.
+  _mapa. La Isla del Coco (60110) está incluida. Desde la versión 1.1 se publican
+  también los 2130 distritos electorales con polígono (CODELEC = ID_DTE[0:3] + ID_DTE[5:8]);
+  para cálculos con ellos se usa la geometría de la fuente, que es precisa. Los distritos
+  electorales sin polígono (consulados y códigos pendientes) están en la capa 10_tse.

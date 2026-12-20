@@ -53,6 +53,22 @@ def distritos() -> gpd.GeoDataFrame:
     return g[["DIST_POL_COD", "geometry"]].merge(tabla[CAMPOS_DIST], on="DIST_POL_COD")
 
 
+_ELECTORALES = None
+
+
+def electorales() -> gpd.GeoDataFrame:
+    """Polígonos precisos de los 2130 distritos electorales (geometría de la fuente de 00_geografia)."""
+    global _ELECTORALES
+    if _ELECTORALES is None:
+        with gzip.open(GEO.parent / "fuente" / "TSE_Division_Territorial_Electoral.geojson.gz", "rb") as fh:
+            g = gpd.read_file(io.BytesIO(fh.read()))[["ID_DTE", "geometry"]]
+        g["ID_DTE"] = g.ID_DTE.astype(str).str.zfill(8)
+        g["CODELEC"] = g.ID_DTE.str[:3] + g.ID_DTE.str[5:8]
+        nombres = pd.read_csv(GEO / "distritos_electorales.csv", dtype=str)[["CODELEC", "CODELEC_NOMBRE"]]
+        _ELECTORALES = g[["CODELEC", "geometry"]].merge(nombres, on="CODELEC")
+    return _ELECTORALES
+
+
 def ubicar(pts: gpd.GeoDataFrame, dist: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
     """Agrega DIST_POL_COD y nombres del distrito donde cae cada punto.
 
@@ -79,6 +95,11 @@ def ubicar(pts: gpd.GeoDataFrame, dist: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
             pts.at[fila, "DISTANCIA_M"] = round(float(r["DIST_M"]), 1)
             pts.at[fila, "DISTRITO_CERCANO"] = r["DISTRITO_NOMBRE"]
         pts.loc[faltan, "UBICACION"] = "FUERA"
+    # Distrito electoral (solo para los puntos que caen en un distrito)
+    el = gpd.sjoin(pts.loc[pts.UBICACION == "DENTRO", ["_i", "geometry"]], electorales(), how="left",
+                   predicate="intersects").drop_duplicates("_i").set_index("_i")
+    pts["CODELEC"] = el["CODELEC"].reindex(pts["_i"]).values
+    pts["CODELEC_NOMBRE"] = el["CODELEC_NOMBRE"].reindex(pts["_i"]).values
     pts["LAT"] = pts.geometry.y.round(6)
     pts["LON"] = pts.geometry.x.round(6)
     return pts.drop(columns="_i")
@@ -113,7 +134,7 @@ def ccss(dist):
     s["TELEFONO"] = s["TELEFONO"].str.replace("Tel: ", "", regex=False)
     cols = ["ID_SEDE_CCSS", "COD_SEDE", "NOMBRE", "CATEGORIA", "CLASIFICACION", "DEPENDENCIA",
             "REGION_CCSS", "AREA_SALUD", "DIRECCION", "TELEFONO", "ESTADO",
-            "PROVINCIA_CCSS", "CANTON_CCSS", "DISTRITO_CCSS", *CAMPOS_DIST,
+            "PROVINCIA_CCSS", "CANTON_CCSS", "DISTRITO_CCSS", *CAMPOS_DIST, "CODELEC", "CODELEC_NOMBRE",
             "UBICACION", "DISTRITO_CERCANO", "DISTANCIA_M", "LAT", "LON", "VERSION_CCSS"]
     s = s.sort_values("ID_SEDE_CCSS")[cols]
     s.to_csv(SALIDA / "sedes_salud_ccss.csv", index=False, encoding="utf-8")
@@ -128,7 +149,7 @@ def ccss(dist):
     for c in ["EBAIS", "SEDE", "AREA_SALUD"]:
         e[c] = limpiar(e[c])
     cols = ["COD_EBAIS", "EBAIS", "COD_SEDE", "SEDE", "TIPO_SEDE", "AREA_SALUD", "COD_RED",
-            "RED_CCSS", *CAMPOS_DIST, "UBICACION", "DISTRITO_CERCANO", "DISTANCIA_M", "LAT", "LON", "VERSION_CCSS"]
+            "RED_CCSS", *CAMPOS_DIST, "CODELEC", "CODELEC_NOMBRE", "UBICACION", "DISTRITO_CERCANO", "DISTANCIA_M", "LAT", "LON", "VERSION_CCSS"]
     e = e.sort_values("COD_EBAIS")[cols]
     e.to_csv(SALIDA / "ebais_ccss.csv", index=False, encoding="utf-8")
     return s, e
@@ -151,7 +172,7 @@ def mep(dist):
     for c in ["NOMBRE", "POBLADO", "CODSABER", "CODPRES"]:
         m[c] = limpiar(m[c])
     cols = ["CODSABER", "CODPRES", "NOMBRE", "DEPENDENCIA", "DIRECCION_REGIONAL", "CIRCUITO",
-            "PROVINCIA_MEP", "CANTON_MEP", "DISTRITO_MEP", "POBLADO", *CAMPOS_DIST,
+            "PROVINCIA_MEP", "CANTON_MEP", "DISTRITO_MEP", "POBLADO", *CAMPOS_DIST, "CODELEC", "CODELEC_NOMBRE",
             "UBICACION", "DISTRITO_CERCANO", "DISTANCIA_M", "LAT", "LON", "ARCHIVO_FUENTE"]
     m = m.sort_values(["DEPENDENCIA", "CODSABER", "NOMBRE"])[cols]
     m.to_csv(SALIDA / "centros_educativos_mep.csv", index=False, encoding="utf-8")
@@ -182,7 +203,7 @@ def osm(dist):
     g = ubicar(g, dist)
     g["CATOLICO"] = g["DENOMINACION"].isin(["catholic", "roman_catholic"]).map({True: "S", False: "N"})
     g["NOMBRE"] = limpiar(g["NOMBRE"])
-    cols = ["OSM_ID", "NOMBRE", "RELIGION", "DENOMINACION", "CATOLICO", *CAMPOS_DIST,
+    cols = ["OSM_ID", "NOMBRE", "RELIGION", "DENOMINACION", "CATOLICO", *CAMPOS_DIST, "CODELEC", "CODELEC_NOMBRE",
             "UBICACION", "DISTRITO_CERCANO", "DISTANCIA_M", "LAT", "LON"]
     orden = g["OSM_ID"].str.split("/", expand=True)
     g = g.assign(_t=orden[0], _n=orden[1].astype("int64")).sort_values(["_t", "_n"])[cols]
@@ -204,9 +225,28 @@ def main() -> None:
 
     base = pd.read_csv(GEO / "distritos.csv", dtype=str)[["DIST_POL_COD", "DISTRITO_NOMBRE"]]
 
-    def contar(df, nombre, filtro=None):
+    def contar(df, nombre, filtro=None, llave="DIST_POL_COD"):
         d = df if filtro is None else df[filtro]
-        return d.groupby("DIST_POL_COD").size().rename(nombre)
+        return d.groupby(llave).size().rename(nombre)
+
+    def partes_por(llave):
+        return [
+            contar(s, "SEDES_CCSS", llave=llave),
+            contar(s, "HOSPITALES_CCSS", s.CATEGORIA == "Hospitales", llave),
+            contar(s, "SEDES_AREA_SALUD", s.CATEGORIA == "Área de Salud", llave),
+            contar(s, "SEDES_EBAIS", s.CATEGORIA == "EBAIS", llave),
+            contar(e, "EBAIS", llave=llave),
+            contar(m, "CENTROS_EDUCATIVOS_PUBLICOS", m.DEPENDENCIA == "PÚBLICO", llave),
+            contar(m, "CENTROS_EDUCATIVOS_PRIVADOS", m.DEPENDENCIA == "PRIVADO", llave),
+            contar(c, "LUGARES_CULTO", llave=llave),
+            contar(c, "TEMPLOS_CATOLICOS", c.CATOLICO == "S", llave),
+        ]
+
+    be = pd.read_csv(GEO / "distritos_electorales.csv", dtype=str)[["CODELEC", "CODELEC_NOMBRE", "DIST_POL_COD"]]
+    re_ = be.set_index("CODELEC").join(pd.concat(partes_por("CODELEC"), axis=1)).fillna(0)
+    for col in re_.columns[2:]:
+        re_[col] = re_[col].astype(int)
+    re_.reset_index().to_csv(SALIDA / "servicios_por_distrito_electoral.csv", index=False, encoding="utf-8")
 
     partes = [
         contar(s, "SEDES_CCSS"),

@@ -19,6 +19,8 @@
   .capa { padding:8px 0; border-bottom:1px solid var(--borde); font-size:14px; }
   .capa small { display:block; color:var(--suave); }
   .vacio { color:var(--suave); font-size:14px; }
+  .maplibregl-popup-content { max-height: 60vh; overflow-y: auto; font-size: 13px; }
+  .ficha-titulo { margin-top: 6px; padding-top: 4px; border-top: 1px solid #ddd; font-weight: 600; font-size: 12px; color: #0b6e4f; }
   .leyenda { display:flex; align-items:center; gap:6px; margin-top:4px; font-size:13px; cursor:pointer; }
   .leyenda .punto { width:10px; height:10px; border-radius:50%; border:1px solid #fff; box-shadow:0 0 0 1px #999; flex:none; }
   .leyenda em { color:var(--suave); font-style:normal; font-size:12px; }
@@ -108,7 +110,7 @@
   archivos.sort((x, y) => (x.mapa.orden || 0) - (y.mapa.orden || 0));
 
   // Tablas que agregan datos a la ficha de cada elemento del mapa (capa.yaml → salidas[].ficha):
-  //   { llave: "DIST_POL_COD", campos: { COLUMNA: "Etiqueta", ... } }
+  //   { llave: "DIST_POL_COD" o "CODELEC", titulo: "Sección de la ficha", campos: { COLUMNA: "Etiqueta", ... } }
   function leerCSV(texto) {
     const filas = []; let fila = [], campo = "", comillas = false;
     for (let i = 0; i < texto.length; i++) {
@@ -135,10 +137,12 @@
       try {
         const filas = leerCSV(await (await fetch(a.archivo)).text());
         const indice = new Map(filas.map((f) => [f[a.ficha.llave], f]));
-        fichas.push({ llave: a.ficha.llave, campos: a.ficha.campos, indice });
+        fichas.push({ llave: a.ficha.llave, titulo: a.ficha.titulo, campos: a.ficha.campos, indice });
       } catch (e) { /* si una tabla no carga, la ficha muestra lo demás */ }
     }
   }
+  // Primero los datos del distrito electoral (unidad base del mapa), después los del distrito administrativo.
+  fichas.sort((x, y) => (x.llave === "CODELEC" ? 0 : 1) - (y.llave === "CODELEC" ? 0 : 1));
   const numero = (v) => (/^-?\d+(\.\d+)?$/.test(v) ? Number(v).toLocaleString("es-CR", { maximumFractionDigits: 1 }) : v);
 
   const iniciar = () => {
@@ -183,6 +187,7 @@
       for (const t of fichas) {
         const fila = t.indice.get(f.properties[t.llave]);
         if (!fila) continue;
+        if (t.titulo) html += `<div class="ficha-titulo">${esc(t.titulo)}</div>`;
         for (const [col, etiqueta] of Object.entries(t.campos)) {
           if (fila[col] !== undefined && fila[col] !== "") html += `<div><small>${esc(etiqueta)}:</small> <strong>${esc(numero(fila[col]))}</strong></div>`;
         }

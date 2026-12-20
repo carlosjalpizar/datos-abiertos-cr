@@ -8,7 +8,8 @@
 4. Cada EBAIS tiene su sede en la capa de sedes; códigos sin repetir.
 5. Todas las sedes CCSS y los EBAIS caen dentro de un distrito; del MEP solo los 3
    centros conocidos y de OSM solo los 7 puntos conocidos quedan afuera.
-6. El conteo por distrito suma lo mismo que las tablas de detalle.
+6. El conteo por distrito y por distrito electoral suma lo mismo que las tablas de detalle;
+   cada punto lleva el distrito electoral que corresponde a su distrito.
 """
 from __future__ import annotations
 
@@ -101,6 +102,18 @@ def main() -> None:
         comprobar(df[df.UBICACION == "FUERA"].DIST_POL_COD.isna().all(), f"{nombre}: punto FUERA con distrito")
         comprobar(df.LAT.between(5.0, 11.5).all() and df.LON.between(-87.5, -82.4).all(),
                   f"{nombre}: coordenadas fuera de Costa Rica")
+
+    # 5b. Distrito electoral: todo punto DENTRO tiene CODELEC y su CODELEC es de su distrito
+    de = pd.read_csv(CAPA.parent / "00_geografia" / "salida" / "distritos_electorales.csv", dtype=str).set_index("CODELEC").DIST_POL_COD
+    for nombre, df in (("sedes CCSS", s), ("EBAIS", e), ("centros MEP", m), ("OSM", c)):
+        dentro = df[df.UBICACION == "DENTRO"]
+        cod = dentro.CODELEC.astype("Int64").astype(str).str.zfill(6)
+        comprobar(dentro.CODELEC.notna().all(), f"{nombre}: punto dentro sin distrito electoral")
+        comprobar((cod.map(de).values == dentro.DIST_POL_COD.values).all(), f"{nombre}: distrito electoral de otro distrito")
+    re_ = pd.read_csv(SALIDA / "servicios_por_distrito_electoral.csv", dtype={"CODELEC": str})
+    comprobar(len(re_) == 2130, "servicios_por_distrito_electoral no tiene 2130 filas")
+    for col in ["SEDES_CCSS", "EBAIS", "LUGARES_CULTO"]:
+        comprobar(re_[col].sum() == r[col].sum(), f"{col}: suma por distrito electoral distinta de la suma por distrito")
 
     # 6. Totales por distrito
     comprobar(len(r) == 492 and r.DIST_POL_COD.is_unique, "servicios_por_distrito no tiene los 492 distritos")

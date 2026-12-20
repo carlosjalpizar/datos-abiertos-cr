@@ -1,0 +1,44 @@
+id: "50_estimaciones_territoriales"
+titulo: "Población y vivienda 2022 por distrito electoral (estimación propia)"
+descripcion: >
+  ESTIMACIÓN PROPIA. La Estimación de Población y Vivienda 2022 del INEC, que se publica
+  por distrito administrativo, repartida entre los distritos electorales de cada distrito
+  según el peso de sus electores. Incluye la repartición de los 4 distritos creados
+  después del censo.
+version: "1.0"
+estado: "validada"
+tipo: "estimacion"
+frecuencia: "cuando cambie el censo o el perfil del padrón"
+depende_de: ["00_geografia", "15_tse_perfil", "20_censo"]
+llaves: ["CODELEC", "DIST_POL_COD"]
+fuente:
+  nombre: "Elaboración propia a partir de las capas 00_geografia, 15_tse_perfil y 20_censo"
+  url: "https://github.com/carlosjalpizar/registro-establecimientos-farmaceuticos-cr"
+  fecha_corte: "2022-06 (censo) y 2026-09 (pesos del padrón)"
+  archivo: "fuente/LEEME.md"
+  nota: "No tiene fuente externa propia: usa salidas de capas anteriores. La metodología está en procesar.py y en fuente/LEEME.md."
+licencia:
+  fuente: "INEC (cita obligatoria) y TSE (CC BY-SA 4.0)"
+  salida: "CC BY-SA 4.0 (usa los pesos del padrón del TSE, que exigen la misma licencia)"
+  atribucion: "Estimación propia a partir de INEC-Costa Rica, Estimación de Población y Vivienda 2022, y TSE, Padrón Nacional Electoral, setiembre 2026."
+metodologia: >
+  Para cada distrito del INEC (grupo), cada cifra se reparte entre sus distritos
+  electorales en proporción a sus electores (setiembre 2026), con redondeo por resto mayor
+  para que el grupo sume exactamente la cifra del INEC. La población se reparte entre todos
+  los distritos electorales; las viviendas individuales, solo entre los ordinarios y las
+  zonas indígenas (los centros penales, hogares de larga estancia y el centro de salud
+  mental son viviendas colectivas). Supuesto: dentro de un distrito del INEC, la población
+  total, incluidos los menores de edad, se distribuye como los electores.
+salidas:
+  - archivo: "salida/censo_estimado_distrito_electoral.csv"
+    descripcion: "Población (total, hombres, mujeres) y viviendas (total, ocupadas, desocupadas) estimadas por distrito electoral, con su peso dentro del distrito del INEC y la densidad estimada"
+    filas_esperadas: 2130
+    ficha: {llave: "CODELEC", titulo: "Distrito electoral · censo 2022 repartido (estimación propia)", campos: {POBLACION_EST: "Población estimada", VIVIENDAS_OCUPADAS_EST: "Viviendas ocupadas estimadas", DENSIDAD_EST_HAB_KM2: "Habitantes por km² (estimado)", PCT_DEL_DISTRITO_INEC: "% de su distrito administrativo"}}
+  - archivo: "salida/censo_estimado_distrito.csv"
+    descripcion: "Los 492 distritos administrativos con la población y las viviendas del INEC; los 4 distritos posteriores al censo y sus distritos de origen, repartidos por electores (ORIGEN indica cuáles)"
+    filas_esperadas: 492
+responsable: "@carlosjalpizar"
+notas: >
+  Es una estimación, no un dato oficial: el INEC no publica población por distrito
+  electoral. La Isla del Coco no tiene datos del INEC. La densidad no se calcula para los
+  distritos especiales, cuyos polígonos son muy pequeños.
