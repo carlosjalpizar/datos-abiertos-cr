@@ -8,7 +8,7 @@ Las capas se unen entre sí solo por estas llaves. Todas se guardan como **texto
 | `CANTON_COD` | Cantón | 3 dígitos: provincia (1) + cantón (2) | `101` | DTA |
 | `DIST_POL_COD` | Distrito administrativo (político) | 5 dígitos: provincia (1) + cantón (2) + distrito (2) | `10101` | DTA, según el TSE/SNIT |
 | `CODELEC` | Distrito electoral | 6 dígitos: provincia (1) + cantón (2) + distrito electoral (3) | `101001` | `distelec` del TSE |
-| `NO_OPERACION` | Establecimiento farmacéutico | Número de operación del Colegio de Farmacéuticos | `10014` | Padrón del Colegio |
+| `NO_OPERACION` | Establecimiento farmacéutico (solo ediciones privadas) | Número de operación del Colegio de Farmacéuticos | `10014` | Padrón del Colegio (uso restringido, no se publica aquí) |
 
 ## Reglas
 

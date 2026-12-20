@@ -13,7 +13,7 @@ depende_de: ["00_geografia", "15_tse_perfil", "20_censo"]
 llaves: ["CODELEC", "DIST_POL_COD"]
 fuente:
   nombre: "Elaboración propia a partir de las capas 00_geografia, 15_tse_perfil y 20_censo"
-  url: "https://github.com/carlosjalpizar/registro-establecimientos-farmaceuticos-cr"
+  url: "https://github.com/carlosjalpizar/datos-abiertos-cr"
   fecha_corte: "2022-06 (censo) y 2026-09 (pesos del padrón)"
   archivo: "fuente/LEEME.md"
   nota: "No tiene fuente externa propia: usa salidas de capas anteriores. La metodología está en procesar.py y en fuente/LEEME.md."
