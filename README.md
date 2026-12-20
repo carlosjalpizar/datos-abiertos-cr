@@ -12,7 +12,7 @@ La información está organizada en **capas**, de la más estable en el tiempo a
 |---|---|---|---|
 | `00_geografia` | Provincias, cantones, distritos y los 2130 distritos electorales, con sus polígonos | Con cada decreto de división territorial | **Validada (v1.1)** |
 | `10_tse` | Distritos electorales, centros de votación y electores por distrito electoral (solo totales del padrón) | Por elección; los electores, cada mes | **Validada (v1.0)**; poblados del Decreto 9-2025, pendiente |
-| `15_tse_perfil` | Electores por distrito electoral según sexo, edad, lugar de nacimiento y nuevo electorado (solo conteos agregados; CC BY-SA 4.0) | Con cada informe del padrón del TSE | **Validada (v1.0)** |
+| `15_tse_perfil` | Electores por distrito electoral según sexo, edad, lugar de nacimiento y nuevo electorado (solo conteos agregados; CC BY-SA 4.0) | Con cada informe del padrón del TSE | **Validada (v1.1)** |
 | `20_censo` | Población y viviendas 2022 del INEC (estimación oficial), por distrito | Cada censo | **Validada (v1.0)** |
 | `30_servicios` | Puntos de referencia: sedes de salud y EBAIS de la CCSS, centros educativos del MEP y lugares de culto de OpenStreetMap, por distrito y distrito electoral | Varias veces al año | **Validada (v1.1)** |
 | `40_colfar` | Establecimientos farmacéuticos según el padrón publicado por el Colegio | Cada mes | Pendiente |

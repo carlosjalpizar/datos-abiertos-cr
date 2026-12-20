@@ -5,7 +5,7 @@ descripcion: >
   naturalizadas), nuevo electorado y provincia de inscripción, con el tipo de distrito
   especial, la zona del INEC y la región de MIDEPLAN. Solo conteos agregados: no hay
   datos de personas.
-version: "1.0"
+version: "1.1"
 estado: "validada"
 tipo: "oficial"
 frecuencia: "cuando el TSE actualice el informe del padrón (varias veces al año)"
@@ -55,9 +55,9 @@ licencia:
   atribucion: "Fuente: Tribunal Supremo de Elecciones (TSE), Unidad de Estadística, Padrón Nacional Electoral, setiembre de 2026. CC BY-SA 4.0."
 salidas:
   - archivo: "salida/perfil_distrito_electoral.csv"
-    descripcion: "Una fila por distrito electoral (2130 con polígono y 49 consulados): sexo, grupos de edad, 65 años o más, naturalizados, nuevo electorado, provincia de inscripción, tipo de distrito, zona INEC, región MIDEPLAN e indicadores en %"
+    descripcion: "Una fila por distrito electoral (2130 con polígono y 49 consulados): sexo, grupos de edad, 40 a 64 años, 65 años o más, naturalizados, nuevo electorado, provincia de inscripción, tipo de distrito, zona INEC, región MIDEPLAN e indicadores en %"
     filas_esperadas: 2179
-    ficha: {llave: "CODELEC", titulo: "Distrito electoral · padrón TSE (setiembre 2026)", campos: {ELECTORES: "Electores", PCT_MUJERES: "Mujeres (%)", PCT_HOMBRES: "Hombres (%)", EDAD_PROMEDIO: "Edad promedio (años)", PCT_65_MAS: "65 años o más (%)", PCT_NATURALIZADOS: "Naturalizados (%)", NUEVO_ELECTORADO: "Nuevo electorado", ZONA_INEC: "Zona (INEC)"}}
+    ficha: {llave: "CODELEC", titulo: "Distrito electoral · padrón TSE (setiembre 2026)", campos: {ELECTORES: "Electores", PCT_MUJERES: "Mujeres (%)", PCT_HOMBRES: "Hombres (%)", EDAD_PROMEDIO: "Edad promedio (años)", PCT_40_64: "40 a 64 años (%)", PCT_65_MAS: "65 años o más (%)", PCT_NATURALIZADOS: "Naturalizados (%)", NUEVO_ELECTORADO: "Nuevo electorado", ZONA_INEC: "Zona (INEC)"}}
   - archivo: "salida/perfil_distrito_administrativo.csv"
     descripcion: "El mismo perfil sumado por distrito administrativo (492)"
     filas_esperadas: 492

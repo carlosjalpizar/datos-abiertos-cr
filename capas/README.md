@@ -8,7 +8,7 @@ Cada carpeta `NN_nombre/` es una capa. El n√∫mero indica el orden de construcci√
 |---|---|
 | `00_geografia` | Validada (v1.1): incluye los 2130 distritos electorales |
 | `10_tse` | Validada (v1.0); falta agregar los poblados del Decreto 9-2025 |
-| `15_tse_perfil` | Validada (v1.0) |
+| `15_tse_perfil` | Validada (v1.1) |
 | `20_censo` | Validada (v1.0) |
 | `30_servicios` | Validada (v1.1) |
 | `40_colfar` | Pendiente (fase 6) |
