@@ -8,6 +8,7 @@ Uso: python herramientas/construir_publicacion.py publicaciones/publica.yaml
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import sys
@@ -42,7 +43,10 @@ def main(ruta_pub: str) -> None:
                 continue  # p. ej. geometrías precisas pesadas: quedan en el repositorio
             origen = carpeta / s["archivo"]
             shutil.copy2(origen, destino / origen.name)
-            archivos.append({"archivo": f"datos/{nombre}/{origen.name}",
+            # La huella del contenido va en la dirección (?v=...): cuando un archivo cambia, el
+            # navegador lo pide de nuevo en lugar de usar la copia vieja que guardó.
+            huella = hashlib.sha256(origen.read_bytes()).hexdigest()[:12]
+            archivos.append({"archivo": f"datos/{nombre}/{origen.name}?v={huella}",
                              "descripcion": s.get("descripcion", ""),
                              "mapa": s.get("mapa"),
                              "ficha": s.get("ficha")})
