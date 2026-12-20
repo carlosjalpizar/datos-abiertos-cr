@@ -19,12 +19,15 @@
   .capa { padding:8px 0; border-bottom:1px solid var(--borde); font-size:14px; }
   .capa small { display:block; color:var(--suave); }
   .vacio { color:var(--suave); font-size:14px; }
-  .maplibregl-popup-content { max-height: 60vh; overflow-y: auto; font-size: 13px; }
   .ficha-titulo { margin-top: 6px; padding-top: 4px; border-top: 1px solid #ddd; font-weight: 600; font-size: 12px; color: #0b6e4f; }
   .leyenda { display:flex; align-items:center; gap:6px; margin-top:4px; font-size:13px; cursor:pointer; }
   .leyenda .punto { width:10px; height:10px; border-radius:50%; border:1px solid #fff; box-shadow:0 0 0 1px #999; flex:none; }
   .leyenda em { color:var(--suave); font-style:normal; font-size:12px; }
-  .columna-mapa { display:flex; flex-direction:column; min-height:0; }
+  .columna-mapa { display:flex; flex-direction:column; min-height:0; position:relative; }
+  .zona-mapa { position:relative; flex:1; min-height:0; display:flex; }
+  #ficha { position:absolute; right:10px; bottom:28px; width:330px; max-height:calc(100% - 140px); overflow-y:auto; background:#fff; border:1px solid var(--borde); border-radius:8px; box-shadow:0 4px 16px rgba(0,0,0,.18); padding:10px 12px 12px; font-size:13px; z-index:5; }
+  #ficha[hidden] { display:none; }
+  #ficha .cerrar { position:sticky; top:0; float:right; border:1px solid var(--borde); background:#fff; border-radius:4px; cursor:pointer; font-size:14px; line-height:1; padding:3px 7px; margin:-4px -6px 4px 6px; }
   .filtros { display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap:10px; align-items:end; padding:10px 14px; background:#fff; border-bottom:1px solid var(--borde); }
   .filtros label { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--suave); min-width:0; }
   .filtros select { font:inherit; font-size:14px; color:var(--texto); padding:6px 8px; border:1px solid var(--borde); border-radius:6px; background:#fff; min-width:0; }
@@ -33,7 +36,7 @@
   #mapa { width:100%; flex:1; min-height:0; }
   footer { font-size:12px; color:var(--suave); padding:10px 0 0; }
   a { color:var(--acento); }
-  @media (max-width: 760px) { .filtros { grid-template-columns: 1fr 1fr; } main { grid-template-columns: 1fr; grid-template-rows: auto 70vh; height:auto; } aside { border-right:0; border-bottom:1px solid var(--borde); } }
+  @media (max-width: 760px) { #ficha { left:8px; right:8px; width:auto; bottom:24px; max-height:55%; } .filtros { grid-template-columns: 1fr 1fr; } main { grid-template-columns: 1fr; grid-template-rows: auto 70vh; height:auto; } aside { border-right:0; border-bottom:1px solid var(--borde); } }
 </style>
 </head>
 <body>
@@ -60,7 +63,10 @@
       <label>Distrito electoral <select id="f-elec" disabled><option value="">Todos los distritos electorales</option></select></label>
       <button type="button" id="f-limpiar">Ver todo el país</button>
     </div>
-    <div id="mapa" role="region" aria-label="Mapa de Costa Rica"></div>
+    <div class="zona-mapa">
+      <div id="mapa" role="region" aria-label="Mapa de Costa Rica"></div>
+      <div id="ficha" role="dialog" aria-label="Ficha" hidden></div>
+    </div>
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -236,10 +242,18 @@
       }
       return html;
     };
-    let popup = null;
+    // La ficha se muestra en un panel fijo, abajo a la derecha del mapa, con su propia barra
+    // de desplazamiento: así nunca queda cortada por el borde de la pantalla.
+    const panel = document.getElementById("ficha");
+    let marca = null;
+    const cerrarPanel = () => { panel.hidden = true; panel.innerHTML = ""; if (marca) { marca.remove(); marca = null; } };
     const abrirHTML = (lngLat, html) => {
-      if (popup) popup.remove();
-      popup = new maplibregl.Popup({ closeButton: true, maxWidth: "320px" }).setLngLat(lngLat).setHTML(html).addTo(mapa);
+      panel.innerHTML = `<button type="button" class="cerrar" aria-label="Cerrar ficha">×</button>` + html;
+      panel.querySelector(".cerrar").addEventListener("click", cerrarPanel);
+      panel.hidden = false;
+      panel.scrollTop = 0;
+      if (marca) marca.remove();
+      marca = lngLat ? new maplibregl.Marker({ color: "#d62728", scale: 0.7 }).setLngLat(lngLat).addTo(mapa) : null;
     };
     const abrirFicha = (lngLat, props) => abrirHTML(lngLat, fichaHTML(props));
     mapa.on("click", (e) => {
@@ -248,7 +262,7 @@
     });
     prepararFiltros(archivos.find((a) => a.mapa.estilo === "relleno"), abrirFicha,
       (lngLat, encabezado, lista) => abrirHTML(lngLat, fichaTotalHTML(encabezado, lista)),
-      () => { if (popup) popup.remove(); });
+      cerrarPanel);
     for (const l of clicables) {
       mapa.on("mouseenter", l, () => (mapa.getCanvas().style.cursor = "pointer"));
       mapa.on("mouseleave", l, () => (mapa.getCanvas().style.cursor = ""));
@@ -313,10 +327,10 @@
       mapa.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 40, maxZoom: 15, duration: 600 });
       const centro = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
       if (niveles[ultimo].campo === "CODELEC_NOMBRE" && lista[0]) {
-        mapa.once("moveend", () => abrirFicha(centro, lista[0].p));
+        mapa.once("moveend", () => abrirFicha(null, lista[0].p));
       } else {
         // Provincia, cantón o distrito: ficha con los totales del área elegida.
-        mapa.once("moveend", () => abrirTotal(centro, v.slice(0, ultimo + 1), lista.map((e) => e.p)));
+        mapa.once("moveend", () => abrirTotal(null, v.slice(0, ultimo + 1), lista.map((e) => e.p)));
       }
     };
     sel.forEach((s, i) => { llenar(i); s.addEventListener("change", () => aplicar(i)); });
