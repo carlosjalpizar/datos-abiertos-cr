@@ -90,7 +90,7 @@ salidas:
   - archivo: "salida/servicios_por_distrito_electoral.csv"
     descripcion: "El mismo conteo por distrito electoral (2130), con el polígono electoral preciso de 00_geografia"
     filas_esperadas: 2130
-    ficha: {llave: "CODELEC", titulo: "Distrito electoral · servicios", campos: {EBAIS: "EBAIS (CCSS)", HOSPITALES_CCSS: "Hospitales (CCSS)", CENTROS_EDUCATIVOS_PUBLICOS: "Centros educativos públicos (MEP)", CENTROS_EDUCATIVOS_PRIVADOS: "Centros educativos privados (MEP)", TEMPLOS_CATOLICOS: "Templos católicos (OSM)", LUGARES_CULTO: "Lugares de culto (OSM)"}}
+    ficha: {llave: "CODELEC", titulo: "Distrito electoral · servicios", campos: {EBAIS: "EBAIS (CCSS)", HOSPITALES_CCSS: "Hospitales (CCSS)", CENTROS_EDUCATIVOS_PUBLICOS: "Centros educativos públicos (MEP)", CENTROS_EDUCATIVOS_PRIVADOS: "Centros educativos privados (MEP)", TEMPLOS_CATOLICOS: "Templos católicos (OSM)", LUGARES_CULTO: "Lugares de culto (OSM)"}, agregado: {EBAIS: suma, HOSPITALES_CCSS: suma, CENTROS_EDUCATIVOS_PUBLICOS: suma, CENTROS_EDUCATIVOS_PRIVADOS: suma, TEMPLOS_CATOLICOS: suma, LUGARES_CULTO: suma}}
   - archivo: "salida/sedes_salud_ccss_mapa.geojson"
     descripcion: "Sedes físicas de salud de la CCSS como puntos, para el mapa"
     mapa: {estilo: "puntos", color: "#d62728", orden: 11, minzoom: 8, etiqueta: "Sedes de salud (CCSS)"}

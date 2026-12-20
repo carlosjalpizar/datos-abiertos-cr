@@ -45,7 +45,7 @@ salidas:
   - archivo: "salida/distritos_electorales.csv"
     descripcion: "Una fila por distrito electoral (2179 de distelec + 5 pendientes): nombre, estado, tipo, distrito administrativo, cabecera, juntas, electores y coordenadas de la cabecera"
     filas_esperadas: 2184
-    ficha: {llave: "CODELEC", titulo: "Distrito electoral · TSE", campos: {CENTRO_VOTACION_CABECERA: "Centro de votación principal", JRV_TOTAL: "Juntas receptoras de votos"}}
+    ficha: {llave: "CODELEC", titulo: "Distrito electoral · TSE", campos: {CENTRO_VOTACION_CABECERA: "Centro de votación principal", JRV_TOTAL: "Juntas receptoras de votos"}, agregado: {JRV_TOTAL: suma}}
   - archivo: "salida/electores_por_distrito.csv"
     descripcion: "Electores y cantidad de distritos electorales por distrito administrativo (492)"
     filas_esperadas: 492

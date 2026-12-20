@@ -33,7 +33,7 @@ salidas:
   - archivo: "salida/censo_estimado_distrito_electoral.csv"
     descripcion: "Población (total, hombres, mujeres) y viviendas (total, ocupadas, desocupadas) estimadas por distrito electoral, con su peso dentro del distrito del INEC y la densidad estimada"
     filas_esperadas: 2130
-    ficha: {llave: "CODELEC", titulo: "Distrito electoral · censo 2022 repartido (estimación propia)", campos: {POBLACION_EST: "Población estimada", VIVIENDAS_OCUPADAS_EST: "Viviendas ocupadas estimadas", DENSIDAD_EST_HAB_KM2: "Habitantes por km² (estimado)", PCT_DEL_DISTRITO_INEC: "% de su distrito administrativo"}}
+    ficha: {llave: "CODELEC", titulo: "Distrito electoral · censo 2022 repartido (estimación propia)", campos: {POBLACION_EST: "Población estimada", VIVIENDAS_OCUPADAS_EST: "Viviendas ocupadas estimadas", DENSIDAD_EST_HAB_KM2: "Habitantes por km² (estimado)", PCT_DEL_DISTRITO_INEC: "% de su distrito administrativo"}, agregado: {POBLACION_EST: suma, VIVIENDAS_OCUPADAS_EST: suma, DENSIDAD_EST_HAB_KM2: {razon: [POBLACION_EST, AREA_GEOMETRICA_KM2]}}}
   - archivo: "salida/censo_estimado_distrito.csv"
     descripcion: "Los 492 distritos administrativos con la población y las viviendas del INEC; los 4 distritos posteriores al censo y sus distritos de origen, repartidos por electores (ORIGEN indica cuáles)"
     filas_esperadas: 492
