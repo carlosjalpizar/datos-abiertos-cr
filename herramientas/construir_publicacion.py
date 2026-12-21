@@ -49,13 +49,15 @@ def main(ruta_pub: str) -> None:
             archivos.append({"archivo": f"datos/{nombre}/{origen.name}?v={huella}",
                              "descripcion": s.get("descripcion", ""),
                              "mapa": s.get("mapa"),
-                             "ficha": s.get("ficha")})
+                             "ficha": s.get("ficha"),
+                             "conteo": s.get("conteo")})
         config["capas"].append({
             "id": nombre,
             "titulo": ficha.get("titulo"),
             "fecha_corte": (ficha.get("fuente") or {}).get("fecha_corte"),
             "atribucion": (ficha.get("licencia") or {}).get("atribucion"),
             "archivos": archivos,
+            "tarjetas": ficha.get("tarjetas"),
         })
     (SITIO / "config.json").write_text(json.dumps(config, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"Publicación '{pub.get('id')}' armada en {SITIO.relative_to(RAIZ)}/ con {len(config['capas'])} capas.")

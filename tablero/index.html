@@ -37,9 +37,20 @@
   .filtros select:disabled { background:#f2f3f4; color:#9aa0a6; }
   .filtros button { font:inherit; font-size:13px; padding:7px 10px; border:1px solid var(--borde); border-radius:6px; background:#fff; cursor:pointer; }
   #mapa { width:100%; flex:1; min-height:0; }
+  .tarjetas { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 16px; }
+  .tarjetas[hidden] { display:none; }
+  .tarjetas .ambito { grid-column:1/-1; font-size:12px; font-weight:600; color:var(--acento); }
+  .tarjeta { border:1px solid var(--borde); border-radius:8px; padding:8px 10px; background:#fafbfa; min-width:0; }
+  .tarjeta .et { font-size:11.5px; color:var(--suave); line-height:1.25; }
+  .tarjeta .val { font-size:19px; font-weight:600; margin:3px 0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tarjeta .nota { font-size:10.5px; color:var(--suave); line-height:1.25; }
+  .filtros.f2 { grid-template-columns: minmax(0, 1.2fr) 90px auto auto minmax(0, 1.5fr); border-top:0; padding-top:0; }
+  .filtros input { font:inherit; font-size:14px; color:var(--texto); padding:6px 8px; border:1px solid var(--borde); border-radius:6px; background:#fff; min-width:0; }
+  .lista-cercanas { margin:2px 0 0; padding-left:18px; font-size:12px; }
+  .lista-cercanas li { margin:1px 0; }
   footer { font-size:12px; color:var(--suave); padding:10px 0 0; }
   a { color:var(--acento); }
-  @media (max-width: 760px) { #ficha { left:8px; right:8px; width:auto; bottom:24px; max-height:55%; } .filtros { grid-template-columns: 1fr 1fr; } main { grid-template-columns: 1fr; grid-template-rows: auto 70vh; height:auto; } aside { border-right:0; border-bottom:1px solid var(--borde); } }
+  @media (max-width: 760px) { #ficha { left:8px; right:8px; width:auto; bottom:24px; max-height:55%; } .filtros, .filtros.f2 { grid-template-columns: 1fr 1fr; } main { grid-template-columns: 1fr; grid-template-rows: auto 70vh; height:auto; } aside { border-right:0; border-bottom:1px solid var(--borde); } }
 </style>
 </head>
 <body>
@@ -50,6 +61,7 @@
 </header>
 <main>
   <aside>
+    <div class="tarjetas" id="tarjetas" hidden></div>
     <h2>Capas publicadas</h2>
     <div id="capas"><p class="vacio">Cargando…</p></div>
     <footer>
@@ -65,6 +77,13 @@
       <label>Distrito <select id="f-dist" disabled><option value="">Todos los distritos</option></select></label>
       <label>Distrito electoral <select id="f-elec" disabled><option value="">Todos los distritos electorales</option></select></label>
       <button type="button" id="f-limpiar">Ver todo el país</button>
+    </div>
+    <div class="filtros f2" id="filtros2" hidden>
+      <span id="f2-campos" style="display:contents"></span>
+      <label>Ubicación (latitud, longitud) <input id="f-punto" placeholder="9.9325, -84.0796" autocomplete="off"></label>
+      <label>Radio (km) <input id="f-radio" type="number" min="0.1" max="100" step="0.1" value="2"></label>
+      <button type="button" id="f-aplicar-radio">Ver área</button>
+      <button type="button" id="f-quitar-radio">Quitar área</button>
     </div>
     <div class="zona-mapa">
       <div id="mapa" role="region" aria-label="Mapa de Costa Rica"></div>
@@ -162,16 +181,35 @@
       try {
         const filas = leerCSV(await (await fetch(a.archivo)).text());
         const indice = new Map(filas.map((f) => [f[a.ficha.llave], f]));
-        fichas.push({ llave: a.ficha.llave, titulo: a.ficha.titulo, campos: a.ficha.campos, agregado: a.ficha.agregado, indice });
+        fichas.push({ llave: a.ficha.llave, titulo: a.ficha.titulo, campos: a.ficha.campos, agregado: a.ficha.agregado, omitir: a.ficha.omitir_en_radio || [], indice, filas });
       } catch (e) { /* si una tabla no carga, la ficha muestra lo demás */ }
     }
   }
   // Primero los datos del distrito electoral (unidad base del mapa), después los del distrito administrativo.
   fichas.sort((x, y) => (x.llave === "CODELEC" ? 0 : 1) - (y.llave === "CODELEC" ? 0 : 1));
   const numero = (v) => (/^-?\d+(\.\d+)?$/.test(v) ? Number(v).toLocaleString("es-CR", { maximumFractionDigits: 1 }) : v);
+  // Tablas con una fila por punto (capa.yaml → salidas[].conteo): permiten contar exacto por filtro, zona o radio.
+  const conteos = [];
+  for (const capa of config.capas) {
+    for (const a of capa.archivos || []) {
+      if (!a.conteo || !/\.csv(\?|$)/i.test(a.archivo)) continue;
+      try {
+        const filas = leerCSV(await (await fetch(a.archivo)).text());
+        const c = a.conteo;
+        for (const f of filas) { f.__lat = parseFloat(f[c.lat]); f.__lon = parseFloat(f[c.lon]); }
+        conteos.push({ ...c, capa: capa.id, filas });
+      } catch (e) { /* sin conteo: el tablero sigue sin tarjetas de puntos */ }
+    }
+  }
+  // Tarjetas del margen izquierdo (capa.yaml → tarjetas).
+  const tarjetasCfg = config.capas.flatMap((c) => c.tarjetas || []);
+  // Estado de la selección: zona elegida en los filtros, área de influencia y filtros de puntos.
+  const estado = { codelecs: null, pesos: null, pesosDist: null, circulo: null, filtros: {}, ambito: "Todo el país" };
+  const ctx = {};
 
   const iniciar = () => {
     const clicables = [];
+    const capasPuntos = [];
     archivos.forEach((a, i) => {
       const id = `${a.capa.id}-${i}`;
       const m = a.mapa;
@@ -193,6 +231,7 @@
         mapa.addLayer({ id: id + "-puntos", type: "circle", source: id, minzoom: m.minzoom || 0,
           paint: { "circle-color": colorPunto, "circle-radius": m.radio || 3, "circle-stroke-color": "#fff", "circle-stroke-width": 0.8 } });
         clicables.push(id + "-puntos");
+        capasPuntos.push({ id: id + "-puntos", capa: a.capa.id, archivo: a.archivo, etiqueta: m.etiqueta || a.descripcion || a.archivo });
         // Leyenda con casilla para mostrar u ocultar los puntos (etiqueta: capa.yaml → mapa.etiqueta)
         const fila = document.createElement("label");
         fila.className = "leyenda";
@@ -250,29 +289,34 @@
     };
     // Ficha de totales para un conjunto de distritos electorales (provincia, cantón o distrito).
     // Cada capa indica en capa.yaml (ficha.agregado) cómo se suma cada campo.
-    const fichaTotalHTML = (encabezado, lista) => {
+    // Con "pesos" (área de influencia), cada distrito electoral entra con la fracción de su área que
+    // cubre el círculo, y se omiten los campos de conteo (omitir_en_radio): esos se cuentan por punto.
+    const fichaTotalHTML = (encabezado, lista, pesos) => {
       let html = encabezado.map((x) => `<div>${esc(x)}</div>`).join("");
-      html += `<div><small>Total de ${lista.length.toLocaleString("es-CR")} ${lista.length === 1 ? "distrito electoral" : "distritos electorales"}</small></div>`;
+      if (!pesos) html += `<div><small>Total de ${lista.length.toLocaleString("es-CR")} ${lista.length === 1 ? "distrito electoral" : "distritos electorales"}</small></div>`;
       const num = (f, c) => { const v = parseFloat(f[c]); return isNaN(v) ? 0 : v; };
       for (const t of fichas) {
         if (!t.agregado) continue;
-        const claves = [...new Set(lista.map((p) => p[t.llave]).filter(Boolean))];
+        const mapaPesos = pesos ? (t.llave === "CODELEC" ? pesos.cod : pesos.dist) : null;
+        const claves = mapaPesos ? [...mapaPesos.keys()] : [...new Set(lista.map((p) => p[t.llave]).filter(Boolean))];
         const filas = claves.map((k) => t.indice.get(k)).filter(Boolean);
         if (!filas.length) continue;
-        const S = (c) => filas.reduce((a, f) => a + num(f, c), 0);
+        const w = (f) => (mapaPesos ? mapaPesos.get(f[t.llave]) || 0 : 1);
+        const S = (c) => filas.reduce((a, f) => a + num(f, c) * w(f), 0);
         const uno = filas.length === 1;
         const nivel = t.llave === "CODELEC" ? (uno ? "distrito electoral" : "distritos electorales") : (uno ? "distrito administrativo" : "distritos administrativos");
         const tema = (t.titulo || "").replace(/^Distrito (electoral|administrativo) · /, "");
-        html += `<div class="ficha-titulo">Total · ${esc(tema)} <small>(${filas.length} ${nivel})</small></div>`;
+        let cuerpo = "";
         for (const [col, etiqueta] of Object.entries(t.campos)) {
           const r = t.agregado[col];
-          if (!r) continue;
+          if (!r || (pesos && t.omitir.includes(col))) continue;
           let v = null;
           if (r === "suma") v = S(col);
           else if (r.razon) { const d = S(r.razon[1]); v = d > 0 ? (S(r.razon[0]) / d) * (r.factor || 1) : null; }
-          else if (r.ponderado) { const w = S(r.ponderado); v = w > 0 ? filas.reduce((a, f) => a + num(f, col) * num(f, r.ponderado), 0) / w : null; }
-          if (v !== null) html += `<div><small>${esc(etiqueta)}:</small> <strong>${esc(numero(String(Math.round(v * 10) / 10)))}</strong></div>`;
+          else if (r.ponderado) { const sw = S(r.ponderado); v = sw > 0 ? filas.reduce((a, f) => a + num(f, col) * num(f, r.ponderado) * w(f), 0) / sw : null; }
+          if (v !== null) cuerpo += `<div><small>${esc(etiqueta)}:</small> <strong>${esc(numero(String(pesos && r === "suma" ? Math.round(v) : Math.round(v * 10) / 10)))}</strong></div>`;
         }
+        if (cuerpo) html += `<div class="ficha-titulo">Total · ${esc(tema)} <small>(${filas.length} ${nivel}${pesos ? ", por área cubierta" : ""})</small></div>` + cuerpo;
       }
       return html;
     };
@@ -301,7 +345,252 @@
       mapa.on("mouseenter", l, () => (mapa.getCanvas().style.cursor = "pointer"));
       mapa.on("mouseleave", l, () => (mapa.getCanvas().style.cursor = ""));
     }
+    prepararArea(capasPuntos, abrirHTML, fichaTotalHTML, cerrarPanel, esc);
   };
+
+  // ---------- Área de influencia, filtros de puntos y tarjetas ----------
+  const KM_LAT = 110.574;
+  const kmLon = (lat) => 111.32 * Math.cos((lat * Math.PI) / 180);
+  const distKm = (lat1, lon1, lat2, lon2) => Math.hypot((lat2 - lat1) * KM_LAT, (lon2 - lon1) * kmLon((lat1 + lat2) / 2));
+  const fmt = (v, formato) => {
+    if (v === null || v === undefined || !isFinite(v)) return "—";
+    if (formato === "colones_millones") return "₡" + (v / 1e6).toLocaleString("es-CR", { maximumFractionDigits: v >= 1e8 ? 0 : 1 }) + " M";
+    return Math.round(v).toLocaleString("es-CR");
+  };
+  const coincideFiltros = (f) => Object.entries(estado.filtros).every(([k, v]) => !v || f[k] === v);
+  const dentroAmbito = (c, f) => {
+    if (estado.circulo) return isFinite(f.__lat) && distKm(estado.circulo.lat, estado.circulo.lon, f.__lat, f.__lon) <= estado.circulo.km;
+    if (estado.codelecs) return estado.codelecs.has(f[c.llave]);
+    return true;
+  };
+  const puntosEnAmbito = (c) => c.filas.filter((f) => coincideFiltros(f) && dentroAmbito(c, f));
+  const sumaCampo = (campo) => {
+    const t = fichas.find((x) => x.llave === "CODELEC" && x.filas.length && campo in x.filas[0]);
+    if (!t) return null;
+    const v = (f) => { const n = parseFloat(f[campo]); return isNaN(n) ? 0 : n; };
+    if (estado.pesos) return [...estado.pesos].reduce((a, [k, w]) => a + (t.indice.has(k) ? v(t.indice.get(k)) * w : 0), 0);
+    if (estado.codelecs) return [...estado.codelecs].reduce((a, k) => a + (t.indice.has(k) ? v(t.indice.get(k)) : 0), 0);
+    return t.filas.reduce((a, f) => a + v(f), 0);
+  };
+  function actualizarTarjetas() {
+    const div = document.getElementById("tarjetas");
+    if (!tarjetasCfg.length) return;
+    const valores = {}, base = {};
+    const c = conteos[0];
+    const sinFiltros = c ? c.filas.filter((f) => dentroAmbito(c, f)) : [];
+    for (const t of tarjetasCfg) {
+      const cumple = (f) => Object.entries(t.conteo || {}).every(([k, v]) => f[k] === v);
+      if (t.conteo && c) { valores[t.id] = puntosEnAmbito(c).filter(cumple).length; base[t.id] = sinFiltros.filter(cumple).length; }
+      else if (t.campo) valores[t.id] = base[t.id] = sumaCampo(t.campo);
+    }
+    // razon con sin_filtros: true no cambia con los filtros de puntos (p. ej. habitantes por farmacia privada).
+    for (const t of tarjetasCfg) if (t.razon) { const v = t.sin_filtros ? base : valores; const d = v[t.razon[1]]; valores[t.id] = d > 0 ? (v[t.razon[0]] / d) * (t.factor || 1) : null; }
+    const filtrosActivos = Object.entries(estado.filtros).filter(([, v]) => v).map(([, v]) => v);
+    let html = `<div class="ambito"></div>`;
+    html += tarjetasCfg.map(() => `<div class="tarjeta"><div class="et"></div><div class="val"></div><div class="nota"></div></div>`).join("");
+    div.innerHTML = html;
+    div.querySelector(".ambito").textContent = estado.ambito + (filtrosActivos.length ? " · " + filtrosActivos.join(" · ") : "");
+    div.querySelectorAll(".tarjeta").forEach((el, i) => {
+      const t = tarjetasCfg[i];
+      el.querySelector(".et").textContent = t.etiqueta;
+      el.querySelector(".val").textContent = fmt(valores[t.id], t.formato);
+      el.querySelector(".nota").textContent = t.nota || "";
+    });
+    div.hidden = false;
+  }
+  ctx.alElegirZona = (codelecs, ambito) => {
+    ctx.quitarArea && ctx.quitarArea(false);
+    estado.codelecs = codelecs; estado.ambito = ambito || "Todo el país";
+    actualizarTarjetas();
+  };
+
+  // Fracción del área de cada distrito electoral que cubre el círculo: muestreo en una cuadrícula
+  // (unos 11 000 puntos dentro del círculo) y área de cada polígono en km² en una proyección local.
+  function pesosPorArea(lat0, lon0, km) {
+    const kx = kmLon(lat0);
+    const P = ([lon, lat]) => [(lon - lon0) * kx, (lat - lat0) * KM_LAT];
+    const caja = [lon0 - km / kx, lat0 - km / KM_LAT, lon0 + km / kx, lat0 + km / KM_LAT];
+    const cand = (ctx.elementos || []).filter((e) => e.g && !(e.b[2] < caja[0] || e.b[0] > caja[2] || e.b[3] < caja[1] || e.b[1] > caja[3]));
+    const anillosDe = (g) => (g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []).map((pol) => pol.map((r) => r.map(P)));
+    const areaAnillo = (r) => { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); return Math.abs(a) / 2; };
+    const dentro = (x, y, r) => { let d = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) d = !d; } return d; };
+    const info = cand.map((e) => {
+      const pols = anillosDe(e.g);
+      const area = pols.reduce((a, pol) => a + areaAnillo(pol[0]) - pol.slice(1).reduce((h, r) => h + areaAnillo(r), 0), 0);
+      const pb = [P([e.b[0], e.b[1]]), P([e.b[2], e.b[3]])];
+      const esquinas = [[pb[0][0], pb[0][1]], [pb[0][0], pb[1][1]], [pb[1][0], pb[0][1]], [pb[1][0], pb[1][1]]];
+      return { e, pols, area, pb, completo: esquinas.every(([x, y]) => Math.hypot(x, y) <= km), n: 0 };
+    });
+    const paso = km / 60;
+    for (let x = -km + paso / 2; x < km; x += paso) {
+      for (let y = -km + paso / 2; y < km; y += paso) {
+        if (Math.hypot(x, y) > km) continue;
+        for (const it of info) {
+          if (it.completo || x < it.pb[0][0] || x > it.pb[1][0] || y < it.pb[0][1] || y > it.pb[1][1]) continue;
+          if (it.pols.some((pol) => dentro(x, y, pol[0]) && !pol.slice(1).some((h) => dentro(x, y, h)))) { it.n++; break; }
+        }
+      }
+    }
+    const cod = new Map(), distA = new Map(), distT = new Map();
+    let completos = 0;
+    for (const it of info) {
+      const frac = it.completo ? 1 : it.area > 0 ? Math.min(1, (it.n * paso * paso) / it.area) : 0;
+      if (it.completo) completos++;
+      if (frac > 0) cod.set(it.e.p.CODELEC, frac);
+      const d = it.e.p.DIST_POL_COD;
+      if (d) { distA.set(d, (distA.get(d) || 0) + frac * it.area); distT.set(d, (distT.get(d) || 0) + it.area); }
+    }
+    // Distritos administrativos: fracción del área de sus distritos electorales (con los que el círculo no toca).
+    for (const e of ctx.elementos || []) { const d = e.p.DIST_POL_COD; if (distA.has(d) && !info.some((it) => it.e === e)) distT.set(d, distT.get(d) + (e.areaKm || 0)); }
+    const dist = new Map([...distA].filter(([, a]) => a > 0).map(([d, a]) => [d, Math.min(1, a / distT.get(d))]));
+    return { cod, dist, completos };
+  }
+  const circuloGeo = (lat, lon, km) => {
+    const c = [];
+    for (let i = 0; i <= 64; i++) { const t = (i / 64) * 2 * Math.PI; c.push([lon + (km * Math.cos(t)) / kmLon(lat), lat + (km * Math.sin(t)) / KM_LAT]); }
+    return { type: "Feature", geometry: { type: "Polygon", coordinates: [c] }, properties: {} };
+  };
+
+  function prepararArea(capasPuntos, abrirHTML, fichaTotalHTML, cerrarPanel, esc) {
+    mapa.addSource("area", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    mapa.addLayer({ id: "area-relleno", type: "fill", source: "area", paint: { "fill-color": "#00b4d8", "fill-opacity": 0.08 } });
+    mapa.addLayer({ id: "area-borde", type: "line", source: "area", paint: { "line-color": "#00b4d8", "line-width": 2, "line-dasharray": [2, 1] } });
+    const c = conteos[0];
+    // Filtros de puntos (capa.yaml → conteo.filtros): una lista por campo, con los valores presentes.
+    const zona = document.getElementById("f2-campos");
+    const filtros = c ? Object.entries(c.filtros || {}) : [];
+    if (filtros.length && window.innerWidth > 760) document.getElementById("filtros2").style.gridTemplateColumns = `repeat(${filtros.length}, minmax(0, 1.2fr)) minmax(0, 1.2fr) 90px auto auto`;
+    // En cascada: cada lista muestra solo los valores que existen con los filtros anteriores
+    // (p. ej. al elegir una subclase, solo las cadenas que tienen farmacias de esa subclase).
+    const listas = [];
+    const llenarLista = (i) => {
+      const [campo] = filtros[i], s = listas[i], antes = filtros.slice(0, i).map(([k]) => k);
+      const valores = [...new Set(c.filas.filter((f) => antes.every((k) => !estado.filtros[k] || f[k] === estado.filtros[k])).map((f) => f[campo]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+      const actual = s.value;
+      s.innerHTML = `<option value="">Todas</option>`;
+      for (const v of valores) { const o = document.createElement("option"); o.value = v; o.textContent = v; s.appendChild(o); }
+      s.value = valores.includes(actual) ? actual : "";
+      estado.filtros[campo] = s.value;
+    };
+    filtros.forEach(([campo, etiqueta], i) => {
+      const l = document.createElement("label");
+      l.textContent = etiqueta + " ";
+      const s = document.createElement("select");
+      listas.push(s);
+      s.addEventListener("change", () => {
+        estado.filtros[campo] = s.value;
+        for (let j = i + 1; j < listas.length; j++) llenarLista(j);
+        aplicarFiltroMapa(); actualizarTarjetas();
+        if (estado.circulo) abrirArea(); else if (Object.values(estado.filtros).some(Boolean)) abrirSeleccion(); else cerrarPanel();
+      });
+      l.appendChild(s); zona.appendChild(l);
+    });
+    listas.forEach((_, i) => llenarLista(i));
+    document.getElementById("filtros2").hidden = false;
+    mapa.resize();
+    function aplicarFiltroMapa() {
+      for (const cp of capasPuntos) {
+        const ex = [];
+        if (estado.circulo) ex.push(["within", circuloGeo(estado.circulo.lat, estado.circulo.lon, estado.circulo.km)]);
+        if (c && cp.capa === c.capa) for (const [k, v] of Object.entries(estado.filtros)) if (v) ex.push(["==", ["get", k], v]);
+        mapa.setFilter(cp.id, ex.length ? ["all", ...ex] : null);
+      }
+    }
+    const datosPuntos = new Map();
+    const leerPuntos = async (cp) => {
+      if (!datosPuntos.has(cp.id)) {
+        let d = window.__GEO && window.__GEO[cp.archivo];
+        if (!d) { try { d = await (await fetch(cp.archivo)).json(); } catch (e) { d = { features: [] }; } }
+        datosPuntos.set(cp.id, d);
+      }
+      return datosPuntos.get(cp.id);
+    };
+    // Ficha de la selección (cadena, subclase…): totales de los distritos electorales donde hay
+    // puntos de la selección, dentro de la zona elegida, como la ficha de una provincia.
+    function abrirSeleccion() {
+      const pts = puntosEnAmbito(c);
+      const porCod = new Map((ctx.elementos || []).map((e) => [e.p.CODELEC, e.p]));
+      const lista = [...new Set(pts.map((f) => f[c.llave]))].map((k) => porCod.get(k)).filter(Boolean);
+      const sel = Object.values(estado.filtros).filter(Boolean);
+      let html = `<div><strong>${esc(sel.join(" · "))}</strong></div><div><small>${esc(estado.ambito)}</small></div>`;
+      html += `<div class="ficha-titulo">${esc(c.titulo || "Puntos")} de la selección</div>`;
+      html += `<div><small>Total:</small> <strong>${pts.length.toLocaleString("es-CR")}</strong></div>`;
+      html += `<div><small>Distritos electorales donde está:</small> <strong>${lista.length.toLocaleString("es-CR")}</strong></div>`;
+      if (c.grupo) {
+        const por = new Map();
+        for (const f of pts) por.set(f[c.grupo], (por.get(f[c.grupo]) || 0) + 1);
+        if (por.size > 1) for (const [g, n] of [...por].sort((a, b) => b[1] - a[1])) html += `<div><small>${esc(g || "—")}:</small> <strong>${n}</strong></div>`;
+      }
+      if (lista.length) html += `<div class="ficha-titulo">Zona de influencia: los distritos electorales donde está la selección</div>` + fichaTotalHTML([], lista);
+      abrirHTML(null, html);
+    }
+    async function abrirArea() {
+      const { lat, lon, km } = estado.circulo;
+      const enc = ["Área de influencia", `Centro ${lat.toFixed(5)}, ${lon.toFixed(5)} · radio ${km.toLocaleString("es-CR")} km`];
+      let html = "";
+      if (c) {
+        const pts = puntosEnAmbito(c).map((f) => ({ f, d: distKm(lat, lon, f.__lat, f.__lon) })).sort((a, b) => a.d - b.d);
+        const filtrosActivos = Object.values(estado.filtros).filter(Boolean);
+        html += `<div class="ficha-titulo">${esc(c.titulo || "Puntos")} dentro del radio <small>(por ubicación exacta${filtrosActivos.length ? "; " + esc(filtrosActivos.join(", ")) : ""})</small></div>`;
+        html += `<div><small>Total:</small> <strong>${pts.length.toLocaleString("es-CR")}</strong></div>`;
+        if (c.grupo) {
+          const por = new Map();
+          for (const { f } of pts) por.set(f[c.grupo], (por.get(f[c.grupo]) || 0) + 1);
+          for (const [g, n] of [...por].sort((a, b) => b[1] - a[1])) html += `<div><small>${esc(g || "—")}:</small> <strong>${n}</strong></div>`;
+        }
+        if (pts.length) {
+          html += `<div class="ficha-titulo">Más cercanas <small>(${Math.min(pts.length, 30)} de ${pts.length})</small></div><ol class="lista-cercanas">`;
+          html += pts.slice(0, 30).map(({ f, d }) => `<li>${esc(f[c.nombre] || "")}${c.detalle && f[c.detalle] ? ` <small>· ${esc(f[c.detalle])}</small>` : ""} <small>· ${d.toLocaleString("es-CR", { maximumFractionDigits: 2 })} km</small></li>`).join("");
+          html += `</ol>`;
+        }
+      }
+      // Otros puntos del mapa dentro del radio (sedes de salud, centros educativos, lugares de culto…).
+      let otros = "";
+      for (const cp of capasPuntos) {
+        if (c && cp.capa === c.capa) continue;
+        const d = await leerPuntos(cp);
+        const n = d.features.filter((ft) => { const [x, y] = ft.geometry.coordinates; return distKm(lat, lon, y, x) <= km; }).length;
+        otros += `<div><small>${esc(cp.etiqueta)}:</small> <strong>${n.toLocaleString("es-CR")}</strong></div>`;
+      }
+      if (otros) html += `<div class="ficha-titulo">Otros puntos dentro del radio</div>` + otros;
+      const pesos = { cod: estado.pesos, dist: estado.pesosDist };
+      const tot = fichaTotalHTML([], [], pesos);
+      html += `<div class="ficha-titulo">Distritos electorales que toca el círculo: ${estado.pesos.size} <small>(${estado.completos} completos; los demás entran con la fracción de su área cubierta)</small></div>` + tot;
+      abrirHTML(null, enc.map((x) => `<div>${esc(x)}</div>`).join("") + html);
+    }
+    const entrada = document.getElementById("f-punto"), radio = document.getElementById("f-radio");
+    function verArea() {
+      const m = entrada.value.match(/(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)/);
+      const km = parseFloat(radio.value);
+      if (!m || !(km > 0)) { entrada.focus(); entrada.style.borderColor = "#d62728"; return; }
+      entrada.style.borderColor = "";
+      let lat = parseFloat(m[1]), lon = parseFloat(m[2]);
+      if (Math.abs(lat) > 30 && Math.abs(lon) < 30) [lat, lon] = [lon, lat];  // escrito como longitud, latitud
+      ctx.limpiarZona && ctx.limpiarZona();
+      estado.codelecs = null;
+      estado.circulo = { lat, lon, km: Math.min(km, 100) };
+      const p = pesosPorArea(lat, lon, estado.circulo.km);
+      estado.pesos = p.cod; estado.pesosDist = p.dist; estado.completos = p.completos;
+      estado.ambito = `Radio de ${estado.circulo.km.toLocaleString("es-CR")} km`;
+      mapa.getSource("area").setData(circuloGeo(lat, lon, estado.circulo.km));
+      const dx = estado.circulo.km / kmLon(lat), dy = estado.circulo.km / KM_LAT;
+      mapa.fitBounds([[lon - dx, lat - dy], [lon + dx, lat + dy]], { padding: 30, duration: 600 });
+      aplicarFiltroMapa(); actualizarTarjetas(); abrirArea();
+    }
+    ctx.quitarArea = (actualizar = true) => {
+      if (!estado.circulo) return;
+      estado.circulo = null; estado.pesos = null; estado.pesosDist = null;
+      mapa.getSource("area").setData({ type: "FeatureCollection", features: [] });
+      aplicarFiltroMapa();
+      if (actualizar) { estado.ambito = "Todo el país"; cerrarPanel(); actualizarTarjetas(); }
+    };
+    ctx.limpiarFiltrosPuntos = () => { estado.filtros = {}; listas.forEach((s) => (s.value = "")); listas.forEach((_, i) => llenarLista(i)); aplicarFiltroMapa(); };
+    document.getElementById("f-aplicar-radio").addEventListener("click", verArea);
+    entrada.addEventListener("keydown", (e) => { if (e.key === "Enter") verArea(); });
+    radio.addEventListener("keydown", (e) => { if (e.key === "Enter") verArea(); });
+    document.getElementById("f-quitar-radio").addEventListener("click", () => ctx.quitarArea());
+    actualizarTarjetas();
+  }
   // Filtros de la parte superior: provincia → cantón → distrito → distrito electoral.
   // Se arman con las propiedades de la capa base del mapa (la primera con estilo "relleno").
   const NIVELES = [
@@ -322,8 +611,16 @@
         else c.forEach(recorrer);
       };
       recorrer(f.geometry.coordinates);
-      return { p: f.properties, b };
+      return { p: f.properties, b, g: f.geometry };
     });
+    // Área de cada polígono en km² (para repartir por área en un radio).
+    for (const e of elementos) {
+      const lat0 = (e.b[1] + e.b[3]) / 2, kx = kmLon(lat0);
+      const area = (r) => { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += ((r[j][0] + r[i][0]) * kx) * ((r[j][1] - r[i][1]) * KM_LAT); return Math.abs(a) / 2; };
+      const pols = e.g.type === "Polygon" ? [e.g.coordinates] : e.g.type === "MultiPolygon" ? e.g.coordinates : [];
+      e.areaKm = pols.reduce((a, pol) => a + area(pol[0]) - pol.slice(1).reduce((h, r) => h + area(r), 0), 0);
+    }
+    ctx.elementos = elementos;
     const niveles = NIVELES.filter((n) => elementos.some((e) => e.p[n.campo]));
     if (niveles.length === 0) return;
     const sel = niveles.map((n) => document.getElementById(n.id));
@@ -353,9 +650,11 @@
       if (ultimo < 0) {
         mapa.setFilter("seleccion", ["==", ["get", "CODELEC"], "__ninguno__"]);
         mapa.fitBounds([[-86.0, 8.0], [-82.5, 11.25]], { padding: 20 });
+        ctx.alElegirZona && ctx.alElegirZona(null, "Todo el país");
         return;
       }
       const lista = coinciden(sel.length);
+      ctx.alElegirZona && ctx.alElegirZona(new Set(lista.map((e) => e.p.CODELEC)), v[ultimo]);
       mapa.setFilter("seleccion", ["==", ["get", niveles[ultimo].campo], v[ultimo]]);
       const b = lista.reduce((a, e) => [Math.min(a[0], e.b[0]), Math.min(a[1], e.b[1]), Math.max(a[2], e.b[2]), Math.max(a[3], e.b[3])], [180, 90, -180, -90]);
       mapa.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 40, maxZoom: 15, duration: 600 });
@@ -368,7 +667,17 @@
       }
     };
     sel.forEach((s, i) => { llenar(i); s.addEventListener("change", () => aplicar(i)); });
-    document.getElementById("f-limpiar").addEventListener("click", () => { sel[0].value = ""; aplicar(0); llenar(0); });
+    // Al ver un área de influencia se limpian los filtros de zona sin mover el mapa.
+    ctx.limpiarZona = () => {
+      sel[0].value = "";
+      for (let i = 1; i < sel.length; i++) { sel[i].value = ""; llenar(i); }
+      mapa.setFilter("seleccion", ["==", ["get", "CODELEC"], "__ninguno__"]);
+    };
+    document.getElementById("f-limpiar").addEventListener("click", () => {
+      ctx.quitarArea && ctx.quitarArea(false);
+      ctx.limpiarFiltrosPuntos && ctx.limpiarFiltrosPuntos();
+      sel[0].value = ""; aplicar(0); llenar(0);
+    });
   }
 
   // Las tablas de fichas se cargan antes; el mapa puede haber terminado de cargar en ese tiempo.
