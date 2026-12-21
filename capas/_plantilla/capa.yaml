@@ -56,8 +56,10 @@ salidas:
 # Opcional: tarjetas de indicadores del margen izquierdo, recalculadas con la zona, los filtros y el radio.
 # tarjetas:
 #   - {id: total, etiqueta: "Puntos", conteo: {CAMPO: VALOR}, nota: "Fuente"}     # cuenta filas de conteo
+#   - {id: horas, etiqueta: "Horas", suma: COLUMNA, conteo: {CAMPO: VALOR}, factor: 1.1}  # suma una columna de las filas de conteo (× factor)
 #   - {id: pob, etiqueta: "Población", campo: POBLACION_EST}                       # suma un campo por CODELEC
 #   - {id: hab, etiqueta: "Habitantes por punto", razon: [pob, total], sin_filtros: true}  # no cambia con los filtros de puntos
+#   (sin_filtros: true también sirve en conteo o suma: la tarjeta respeta la zona y el radio, no los filtros de puntos)
 #   (formato: "colones_millones" muestra ₡ en millones)
 responsable: "@usuario-github"
 notas: >

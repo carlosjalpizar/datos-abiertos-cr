@@ -380,10 +380,14 @@
     const sinFiltros = c ? c.filas.filter((f) => dentroAmbito(c, f)) : [];
     for (const t of tarjetasCfg) {
       const cumple = (f) => Object.entries(t.conteo || {}).every(([k, v]) => f[k] === v);
-      if (t.conteo && c) { valores[t.id] = puntosEnAmbito(c).filter(cumple).length; base[t.id] = sinFiltros.filter(cumple).length; }
+      // suma: suma una columna de las filas de puntos (p. ej. regentes necesarios), por el factor si lo hay.
+      const medir = (filas) => t.suma ? filas.filter(cumple).reduce((a, f) => a + (parseFloat(f[t.suma]) || 0), 0) * (t.factor || 1)
+                                      : filas.filter(cumple).length;
+      if (t.conteo && c) { valores[t.id] = medir(puntosEnAmbito(c)); base[t.id] = medir(sinFiltros); }
       else if (t.campo) valores[t.id] = base[t.id] = sumaCampo(t.campo);
     }
     // razon con sin_filtros: true no cambia con los filtros de puntos (p. ej. habitantes por farmacia privada).
+    for (const t of tarjetasCfg) if (!t.razon && t.sin_filtros && t.id in base) valores[t.id] = base[t.id];
     for (const t of tarjetasCfg) if (t.razon) { const v = t.sin_filtros ? base : valores; const d = v[t.razon[1]]; valores[t.id] = d > 0 ? (v[t.razon[0]] / d) * (t.factor || 1) : null; }
     const filtrosActivos = Object.entries(estado.filtros).filter(([, v]) => v).map(([, v]) => v);
     let html = `<div class="ambito"></div>`;
