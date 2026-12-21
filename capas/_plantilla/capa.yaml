@@ -29,6 +29,10 @@ salidas:
     # cómo se suma cada campo; los que no aparecen no se muestran en el total:
     #   agregado: {CONTEO: suma, PCT_X: {razon: [NUMERADOR, DENOMINADOR], factor: 100},
     #              EDAD_PROMEDIO: {ponderado: PESO}}
+    # En un área de influencia (punto y radio del tablero) cada distrito electoral entra con la
+    # fracción de su área que cubre el círculo. Los conteos que el tablero ya cuenta por punto
+    # (puntos dentro del radio) se excluyen del total del área con:
+    #   omitir_en_radio: [CONTEO_1, CONTEO_2]
   # Opcional: un GeoJSON (WGS84) para dibujar en el tablero.
   # - archivo: "salida/puntos_mapa.geojson"
   #   descripcion: "..."
@@ -44,6 +48,16 @@ salidas:
   #   #   (p. ej. por tipo de centro), con su clave en la leyenda; los demás valores usan color.
   #   # color: color de la línea (o del punto); color_relleno: color del relleno si es distinto
   #   # (estilo relleno); grosor: ancho de la línea.
+  # Opcional (ediciones con puntos propios): una tabla con una fila por punto, para contar exacto
+  # por filtro, zona o radio. conteo: {llave: CODELEC, lat: LAT, lon: LON, nombre: NOMBRE,
+  #   grupo: CAMPO (desglose en la ficha del área), detalle: CAMPO, titulo: "Texto",
+  #   filtros: {CAMPO: "Etiqueta"} (listas de filtro en la segunda fila del tablero)}
+# Opcional: tarjetas de indicadores del margen izquierdo, recalculadas con la zona, los filtros y el radio.
+# tarjetas:
+#   - {id: total, etiqueta: "Puntos", conteo: {CAMPO: VALOR}, nota: "Fuente"}     # cuenta filas de conteo
+#   - {id: pob, etiqueta: "Población", campo: POBLACION_EST}                       # suma un campo por CODELEC
+#   - {id: hab, etiqueta: "Habitantes por punto", razon: [pob, total]}
+#   (formato: "colones_millones" muestra ₡ en millones)
 responsable: "@usuario-github"
 notas: >
   Decisiones, advertencias o limitaciones conocidas.
