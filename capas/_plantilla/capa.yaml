@@ -51,12 +51,13 @@ salidas:
   # Opcional (ediciones con puntos propios): una tabla con una fila por punto, para contar exacto
   # por filtro, zona o radio. conteo: {llave: CODELEC, lat: LAT, lon: LON, nombre: NOMBRE,
   #   grupo: CAMPO (desglose en la ficha del área), detalle: CAMPO, titulo: "Texto",
-  #   filtros: {CAMPO: "Etiqueta"} (listas de filtro en la segunda fila del tablero)}
+  #   filtros: {CAMPO: "Etiqueta"} (listas de filtro en la segunda fila del tablero, en cascada y en ese
+  #   orden; al elegir un valor se abre la ficha de los distritos electorales donde está la selección)}
 # Opcional: tarjetas de indicadores del margen izquierdo, recalculadas con la zona, los filtros y el radio.
 # tarjetas:
 #   - {id: total, etiqueta: "Puntos", conteo: {CAMPO: VALOR}, nota: "Fuente"}     # cuenta filas de conteo
 #   - {id: pob, etiqueta: "Población", campo: POBLACION_EST}                       # suma un campo por CODELEC
-#   - {id: hab, etiqueta: "Habitantes por punto", razon: [pob, total]}
+#   - {id: hab, etiqueta: "Habitantes por punto", razon: [pob, total], sin_filtros: true}  # no cambia con los filtros de puntos
 #   (formato: "colones_millones" muestra ₡ en millones)
 responsable: "@usuario-github"
 notas: >

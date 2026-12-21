@@ -375,13 +375,16 @@
   function actualizarTarjetas() {
     const div = document.getElementById("tarjetas");
     if (!tarjetasCfg.length) return;
-    const valores = {};
+    const valores = {}, base = {};
     const c = conteos[0];
+    const sinFiltros = c ? c.filas.filter((f) => dentroAmbito(c, f)) : [];
     for (const t of tarjetasCfg) {
-      if (t.conteo && c) valores[t.id] = puntosEnAmbito(c).filter((f) => Object.entries(t.conteo).every(([k, v]) => f[k] === v)).length;
-      else if (t.campo) valores[t.id] = sumaCampo(t.campo);
+      const cumple = (f) => Object.entries(t.conteo || {}).every(([k, v]) => f[k] === v);
+      if (t.conteo && c) { valores[t.id] = puntosEnAmbito(c).filter(cumple).length; base[t.id] = sinFiltros.filter(cumple).length; }
+      else if (t.campo) valores[t.id] = base[t.id] = sumaCampo(t.campo);
     }
-    for (const t of tarjetasCfg) if (t.razon) { const d = valores[t.razon[1]]; valores[t.id] = d > 0 ? (valores[t.razon[0]] / d) * (t.factor || 1) : null; }
+    // razon con sin_filtros: true no cambia con los filtros de puntos (p. ej. habitantes por farmacia privada).
+    for (const t of tarjetasCfg) if (t.razon) { const v = t.sin_filtros ? base : valores; const d = v[t.razon[1]]; valores[t.id] = d > 0 ? (v[t.razon[0]] / d) * (t.factor || 1) : null; }
     const filtrosActivos = Object.entries(estado.filtros).filter(([, v]) => v).map(([, v]) => v);
     let html = `<div class="ambito"></div>`;
     html += tarjetasCfg.map(() => `<div class="tarjeta"><div class="et"></div><div class="val"></div><div class="nota"></div></div>`).join("");
@@ -457,16 +460,32 @@
     const zona = document.getElementById("f2-campos");
     const filtros = c ? Object.entries(c.filtros || {}) : [];
     if (filtros.length && window.innerWidth > 760) document.getElementById("filtros2").style.gridTemplateColumns = `repeat(${filtros.length}, minmax(0, 1.2fr)) minmax(0, 1.2fr) 90px auto auto`;
-    for (const [campo, etiqueta] of filtros) {
-      const valores = [...new Set(c.filas.map((f) => f[campo]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+    // En cascada: cada lista muestra solo los valores que existen con los filtros anteriores
+    // (p. ej. al elegir una subclase, solo las cadenas que tienen farmacias de esa subclase).
+    const listas = [];
+    const llenarLista = (i) => {
+      const [campo] = filtros[i], s = listas[i], antes = filtros.slice(0, i).map(([k]) => k);
+      const valores = [...new Set(c.filas.filter((f) => antes.every((k) => !estado.filtros[k] || f[k] === estado.filtros[k])).map((f) => f[campo]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+      const actual = s.value;
+      s.innerHTML = `<option value="">Todas</option>`;
+      for (const v of valores) { const o = document.createElement("option"); o.value = v; o.textContent = v; s.appendChild(o); }
+      s.value = valores.includes(actual) ? actual : "";
+      estado.filtros[campo] = s.value;
+    };
+    filtros.forEach(([campo, etiqueta], i) => {
       const l = document.createElement("label");
       l.textContent = etiqueta + " ";
       const s = document.createElement("select");
-      s.innerHTML = `<option value="">Todas</option>`;
-      for (const v of valores) { const o = document.createElement("option"); o.value = v; o.textContent = v; s.appendChild(o); }
-      s.addEventListener("change", () => { estado.filtros[campo] = s.value; aplicarFiltroMapa(); actualizarTarjetas(); if (estado.circulo) abrirArea(); });
+      listas.push(s);
+      s.addEventListener("change", () => {
+        estado.filtros[campo] = s.value;
+        for (let j = i + 1; j < listas.length; j++) llenarLista(j);
+        aplicarFiltroMapa(); actualizarTarjetas();
+        if (estado.circulo) abrirArea(); else if (Object.values(estado.filtros).some(Boolean)) abrirSeleccion(); else cerrarPanel();
+      });
       l.appendChild(s); zona.appendChild(l);
-    }
+    });
+    listas.forEach((_, i) => llenarLista(i));
     document.getElementById("filtros2").hidden = false;
     mapa.resize();
     function aplicarFiltroMapa() {
@@ -486,6 +505,25 @@
       }
       return datosPuntos.get(cp.id);
     };
+    // Ficha de la selección (cadena, subclase…): totales de los distritos electorales donde hay
+    // puntos de la selección, dentro de la zona elegida, como la ficha de una provincia.
+    function abrirSeleccion() {
+      const pts = puntosEnAmbito(c);
+      const porCod = new Map((ctx.elementos || []).map((e) => [e.p.CODELEC, e.p]));
+      const lista = [...new Set(pts.map((f) => f[c.llave]))].map((k) => porCod.get(k)).filter(Boolean);
+      const sel = Object.values(estado.filtros).filter(Boolean);
+      let html = `<div><strong>${esc(sel.join(" · "))}</strong></div><div><small>${esc(estado.ambito)}</small></div>`;
+      html += `<div class="ficha-titulo">${esc(c.titulo || "Puntos")} de la selección</div>`;
+      html += `<div><small>Total:</small> <strong>${pts.length.toLocaleString("es-CR")}</strong></div>`;
+      html += `<div><small>Distritos electorales donde está:</small> <strong>${lista.length.toLocaleString("es-CR")}</strong></div>`;
+      if (c.grupo) {
+        const por = new Map();
+        for (const f of pts) por.set(f[c.grupo], (por.get(f[c.grupo]) || 0) + 1);
+        if (por.size > 1) for (const [g, n] of [...por].sort((a, b) => b[1] - a[1])) html += `<div><small>${esc(g || "—")}:</small> <strong>${n}</strong></div>`;
+      }
+      if (lista.length) html += `<div class="ficha-titulo">Zona de influencia: los distritos electorales donde está la selección</div>` + fichaTotalHTML([], lista);
+      abrirHTML(null, html);
+    }
     async function abrirArea() {
       const { lat, lon, km } = estado.circulo;
       const enc = ["Área de influencia", `Centro ${lat.toFixed(5)}, ${lon.toFixed(5)} · radio ${km.toLocaleString("es-CR")} km`];
@@ -546,7 +584,7 @@
       aplicarFiltroMapa();
       if (actualizar) { estado.ambito = "Todo el país"; cerrarPanel(); actualizarTarjetas(); }
     };
-    ctx.limpiarFiltrosPuntos = () => { estado.filtros = {}; zona.querySelectorAll("select").forEach((s) => (s.value = "")); aplicarFiltroMapa(); };
+    ctx.limpiarFiltrosPuntos = () => { estado.filtros = {}; listas.forEach((s) => (s.value = "")); listas.forEach((_, i) => llenarLista(i)); aplicarFiltroMapa(); };
     document.getElementById("f-aplicar-radio").addEventListener("click", verArea);
     entrada.addEventListener("keydown", (e) => { if (e.key === "Enter") verArea(); });
     radio.addEventListener("keydown", (e) => { if (e.key === "Enter") verArea(); });
