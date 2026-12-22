@@ -5,7 +5,7 @@ id: publica
 titulo: "Datos abiertos de Costa Rica"
 descripcion: "Información territorial, demográfica y de servicios de Costa Rica, a partir de fuentes públicas."
 aviso: >
-  Información no oficial, elaborada a partir de fuentes públicas. Los datos oficiales son los
+  Los datos oficiales son los
   que publica cada institución.
 capas:      # se agregan a medida que se validan
   - 00_geografia

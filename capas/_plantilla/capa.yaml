@@ -33,6 +33,9 @@ salidas:
     # fracción de su área que cubre el círculo. Los conteos que el tablero ya cuenta por punto
     # (puntos dentro del radio) se excluyen del total del área con:
     #   omitir_en_radio: [CONTEO_1, CONTEO_2]
+    # Para comparar la zona con el país, el tablero muestra a la par el valor de todo el país
+    # (calculado con la misma regla de "agregado") en los campos de:
+    #   comparar_pais: [PCT_X, EDAD_PROMEDIO]
   # Opcional: un GeoJSON (WGS84) para dibujar en el tablero.
   # - archivo: "salida/puntos_mapa.geojson"
   #   descripcion: "..."

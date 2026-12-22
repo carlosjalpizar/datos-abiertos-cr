@@ -43,6 +43,7 @@
   .tarjeta { border:1px solid var(--borde); border-radius:8px; padding:8px 10px; background:#fafbfa; min-width:0; }
   .tarjeta .et { font-size:11.5px; color:var(--suave); line-height:1.25; }
   .tarjeta .val { font-size:19px; font-weight:600; margin:3px 0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pais { color: var(--suave); }
   .tarjeta .nota { font-size:10.5px; color:var(--suave); line-height:1.25; }
   .filtros.f2 { grid-template-columns: minmax(0, 1.2fr) 90px auto auto minmax(0, 1.5fr); border-top:0; padding-top:0; }
   .filtros input { font:inherit; font-size:14px; color:var(--texto); padding:6px 8px; border:1px solid var(--borde); border-radius:6px; background:#fff; min-width:0; }
@@ -57,7 +58,7 @@
 <header>
   <h1 id="titulo">Datos abiertos de Costa Rica</h1>
   <p class="desc" id="descripcion"></p>
-  <p class="aviso" id="aviso">Información no oficial, elaborada a partir de fuentes públicas. Los datos oficiales son los que publica cada institución.</p>
+  <p class="aviso" id="aviso">Los datos oficiales son los que publica cada institución.</p>
 </header>
 <main>
   <aside>
@@ -181,7 +182,7 @@
       try {
         const filas = leerCSV(await (await fetch(a.archivo)).text());
         const indice = new Map(filas.map((f) => [f[a.ficha.llave], f]));
-        fichas.push({ llave: a.ficha.llave, titulo: a.ficha.titulo, campos: a.ficha.campos, agregado: a.ficha.agregado, omitir: a.ficha.omitir_en_radio || [], indice, filas });
+        fichas.push({ llave: a.ficha.llave, titulo: a.ficha.titulo, campos: a.ficha.campos, agregado: a.ficha.agregado, omitir: a.ficha.omitir_en_radio || [], comparar: a.ficha.comparar_pais || [], indice, filas });
       } catch (e) { /* si una tabla no carga, la ficha muestra lo demás */ }
     }
   }
@@ -282,10 +283,29 @@
         if (!fila) continue;
         if (t.titulo) html += `<div class="ficha-titulo">${esc(t.titulo)}</div>`;
         for (const [col, etiqueta] of Object.entries(t.campos)) {
-          if (fila[col] !== undefined && fila[col] !== "") html += `<div><small>${esc(etiqueta)}:</small> <strong>${esc(numero(fila[col]))}</strong></div>`;
+          if (fila[col] !== undefined && fila[col] !== "") html += `<div><small>${esc(etiqueta)}:</small> <strong>${esc(numero(fila[col]))}</strong>${pais(t, col)}</div>`;
         }
       }
       return html;
+    };
+    // Valor agregado de un campo sobre un conjunto de filas, según ficha.agregado (suma, razón o ponderado).
+    const numF = (f, c) => { const v = parseFloat(f[c]); return isNaN(v) ? 0 : v; };
+    const agregar = (t, filas, col, w = () => 1) => {
+      const r = t.agregado && t.agregado[col];
+      if (!r) return null;
+      const S = (c) => filas.reduce((a, f) => a + numF(f, c) * w(f), 0);
+      if (r === "suma") return S(col);
+      if (r.razon) { const d = S(r.razon[1]); return d > 0 ? (S(r.razon[0]) / d) * (r.factor || 1) : null; }
+      if (r.ponderado) { const sw = S(r.ponderado); return sw > 0 ? filas.reduce((a, f) => a + numF(f, col) * numF(f, r.ponderado) * w(f), 0) / sw : null; }
+      return null;
+    };
+    // Valor del país para comparar (capa.yaml → ficha.comparar_pais), calculado una vez con todas las filas.
+    const pais = (t, col) => {
+      if (!t.comparar.includes(col)) return "";
+      t.cachePais = t.cachePais || {};
+      if (!(col in t.cachePais)) t.cachePais[col] = agregar(t, t.filas, col);
+      const v = t.cachePais[col];
+      return v === null ? "" : ` <small class="pais">(país: ${esc(numero(String(Math.round(v * 10) / 10)))})</small>`;
     };
     // Ficha de totales para un conjunto de distritos electorales (provincia, cantón o distrito).
     // Cada capa indica en capa.yaml (ficha.agregado) cómo se suma cada campo.
@@ -314,7 +334,7 @@
           if (r === "suma") v = S(col);
           else if (r.razon) { const d = S(r.razon[1]); v = d > 0 ? (S(r.razon[0]) / d) * (r.factor || 1) : null; }
           else if (r.ponderado) { const sw = S(r.ponderado); v = sw > 0 ? filas.reduce((a, f) => a + num(f, col) * num(f, r.ponderado) * w(f), 0) / sw : null; }
-          if (v !== null) cuerpo += `<div><small>${esc(etiqueta)}:</small> <strong>${esc(numero(String(pesos && r === "suma" ? Math.round(v) : Math.round(v * 10) / 10)))}</strong></div>`;
+          if (v !== null) cuerpo += `<div><small>${esc(etiqueta)}:</small> <strong>${esc(numero(String(pesos && r === "suma" ? Math.round(v) : Math.round(v * 10) / 10)))}</strong>${pais(t, col)}</div>`;
         }
         if (cuerpo) html += `<div class="ficha-titulo">Total · ${esc(tema)} <small>(${filas.length} ${nivel}${pesos ? ", por área cubierta" : ""})</small></div>` + cuerpo;
       }
